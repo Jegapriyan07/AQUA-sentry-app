@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOfficer() {
+      return isSignedIn() && request.auth.token.role == 'officer';
+    }
+
+    function isFarmOwner(farmId) {
+      return isSignedIn() && (
+        request.auth.token.farmId == farmId ||
+        get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid
+      );
+    }
+
+    // Farms collection: farmers can read/update their own farm; officers read all; signed-in farmers can view summary risk
+    match /farms/{farmId} {
+      allow read: if isOfficer() || isFarmOwner(farmId);
+      allow create, update: if isOfficer() || isFarmOwner(farmId);
+      allow delete: if isOfficer();
+
+      match /readings/{readingId} {
+        allow read: if isOfficer() || isFarmOwner(farmId);
+        // ESP32 writes via Cloud Function admin SDK; farmers may write demo/manual readings only for own farm
+        allow write: if isOfficer() || isFarmOwner(farmId);
+      }
+    }
+
+    // Farmer reports: farmers write/read only their own farmId; officers read all
+    match /reports/{reportId} {
+      allow read: if isOfficer() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && isFarmOwner(request.resource.data.farmId);
+      allow update, delete: if isOfficer();
+    }
+
+    // Regional alerts & clusters: readable by authenticated farmers (within region) and officers; written by backend/officers
+    match /alerts/{alertId} {
+      allow read: if isSignedIn();
+      allow write: if isOfficer();
+    }
+
+    match /clusters/{clusterId} {
+      allow read: if isSignedIn();
+      allow write: if isOfficer();
+    }
+
+    // Device tokens: backend admin SDK only
+    match /devices/{deviceId} {
+      allow read, write: if false;
+    }
+  }
+}

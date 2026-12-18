@@ -1,0 +1,38 @@
+# AquaSentry Hardware Guide — ESP32 Pond Sensor Node
+
+## 1. Wiring Diagram Table
+
+| Sensor / Module | Signal / Function | ESP32 Pin | Resistors / Conditioning | Power Rail |
+| --- | --- | --- | --- | --- |
+| **DS18B20 Waterproof Probe** | 1-Wire Digital Data (`DQ`) | `GPIO 4` | `4.7 kΩ` pull-up resistor from `DQ` to `3.3V` | `3.3V` & `GND` |
+| **Analog pH Sensor (BNC + Amp)** | Analog Output (`Po`) | `GPIO 34` (`ADC1_CH6`) | Voltage divider if module outputs `0–5V` (`10 kΩ` + `20 kΩ` to clamp max `3.3V`) | `5V` (VIN) & `GND` |
+| **Analog TDS Probe** | Analog Output (`AO`) | `GPIO 35` (`ADC1_CH7`) | Direct `0–2.3V` output into ADC1 | `3.3V` & `GND` |
+| **Turbidity Sensor (Optional)** | Analog Output (`AO`) | `GPIO 32` (`ADC1_CH4`) | `10 kΩ / 20 kΩ` divider if `5V` logic | `5V` & `GND` |
+| **Dissolved Oxygen (Optional)** | Analog Output (`AO`) | `GPIO 33` (`ADC1_CH5`) | Direct `0–3.0V` output | `3.3V` & `GND` |
+| **Power Supply** | Solar LiFePO4 + Buck | `VIN` / `USB` | `100 µF` decoupling cap across `3.3V–GND` | `5V` regulated |
+
+> **Important**: Use **ADC1** pins (`GPIO 32–39`) only, because **ADC2** pins conflict with ESP32 Wi-Fi!
+
+## 2. Bill of Materials (BOM)
+
+| Qty | Component | Approx. Cost (INR) | Notes |
+| --- | --- | --- | --- |
+| 1 | ESP32-WROOM-32 DevKit v1 | ₹420 | Wi-Fi + NVS flash |
+| 1 | DS18B20 Waterproof Temp Probe | ₹160 | Stainless steel 1m cable |
+| 1 | Industrial/Lab pH Electrode + Amplifier Board | ₹1,650 | BNC connector |
+| 1 | Gravity-compatible Analog TDS Sensor | ₹550 | Waterproof 2-pin probe |
+| 1 | `4.7 kΩ` + `10 kΩ` + `20 kΩ` Resistor Pack | ₹40 | Pull-up & ADC protection |
+| 1 | IP65 Weatherproof Enclosure + Cable Glands | ₹380 | Pond-side mounting |
+| 1 | 5V 2A Solar/Battery Power Pack | ₹850 | Outage resilience |
+| **Total** | | **~₹4,050** | Per pond telemetry node |
+
+## 3. Two-Point Serial Calibration Routine
+
+Connect USB at `115200 baud` and send newline-terminated commands:
+1. Rinse pH probe in distilled water, immerse in **pH 7.00 buffer**, wait 30 s, send `CAL_PH_7`.
+2. Rinse, immerse in **pH 4.00 buffer**, wait 30 s, send `CAL_PH_4`.
+3. Immerse TDS probe in **1413 µS/cm** standard solution, send `CAL_TDS_1413`.
+4. Send `STATUS` to inspect stored NVS calibration constants and buffered offline backlog count.
+
+## 4. Offline Outage Resilience
+If Wi-Fi drops, readings are stored in a **120-entry circular ring buffer** (2 hours at 60 s intervals) with NTP-synced UTC timestamps and automatically flushed when Wi-Fi reconnects.

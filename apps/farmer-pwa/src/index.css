@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --as-teal-deep: #0b5d5b;
+  --as-teal-brand: #0c6362;
+  --as-teal-action: #038d93;
+  --as-teal-mid: #0b7a6a;
+
+  --as-aqua-soft: #d1edf2;
+  --as-aqua-tint: #e2f6fa;
+  --as-aqua-mist: #f3fcfd;
+
+  --as-healthy-bg: #dbf4dd;
+  --as-healthy-accent: #22a45d;
+  --as-healthy-text: #166534;
+
+  --as-watch-bg: #feecc3;
+  --as-watch-accent: #e59a1b;
+  --as-watch-text: #92400e;
+
+  --as-risk-bg: #fde2e1;
+  --as-risk-accent: #d9383a;
+  --as-risk-text: #991b1b;
+
+  --as-canvas: #eef6f8;
+  --as-surface: #ffffff;
+  --as-ink: #132a2e;
+  --as-ink-muted: #516b70;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', system-ui, sans-serif;
+  background-color: var(--as-canvas);
+  color: var(--as-ink);
+  margin: 0;
+}
+
+/* Custom scrollbar inside phone frame */
+.phone-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: rgba(11, 93, 91, 0.2);
+  border-radius: 999px;
+}
+
+/* Primary Listen pill gradient matching reference */
+.btn-listen-pill {
+  background: linear-gradient(90deg, #038d93 0%, #0b7a6a 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -4px rgba(3, 141, 147, 0.35);
+}
+
+.btn-listen-pill:active {
+  transform: scale(0.985);
+}
+
+/* Soft aqua hero card gradient matching Tap & Speak */
+.hero-voice-card {
+  background: linear-gradient(145deg, #d7f0f5 0%, #bfe6ee 52%, #cbeaf1 100%);
+}
+
+/* Leaflet map container overrides */
+.leaflet-container {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', system-ui, sans-serif;
+  z-index: 1;
+}
