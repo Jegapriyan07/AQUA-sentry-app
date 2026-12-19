@@ -4,6 +4,7 @@ import { LANGUAGES } from '../i18n/localize';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { speakText, stopSpeaking } from '../services/speech';
+import { SIM_STEPS } from '../services/alertSimulation';
 import type { DeviceInfo, DiseaseRiskAssessment, Language, PondReading } from '../types/domain';
 
 const LANG_STORAGE_KEY = 'aquasentry_lang';
@@ -42,7 +43,16 @@ function getInitialA11y(): A11ySettings {
   }
 }
 
-export type DeviceState = 'live' | 'connecting';
+export type DeviceState = 'disconnected' | 'connecting' | 'live';
+
+let simTimer: number | null = null;
+
+function clearSimTimer() {
+  if (simTimer !== null) {
+    window.clearTimeout(simTimer);
+    simTimer = null;
+  }
+}
 
 interface AppState {
   language: Language;
@@ -62,6 +72,7 @@ interface AppState {
   setDeviceSheetOpen: (open: boolean) => void;
   selectDevice: (deviceId: string) => Promise<void>;
   connectUsb: () => Promise<void>;
+  disconnectDevice: () => Promise<void>;
 
   latestReading: PondReading | null;
   lastUpdatedAt: number;
@@ -72,6 +83,11 @@ interface AppState {
 
   anomalyInjected: boolean;
   toggleAnomalyInjected: () => void;
+
+  /** Index of the running alert-simulation step, or -1 when idle. */
+  simStep: number;
+  startSimulation: () => Promise<void>;
+  stopSimulation: (completed?: boolean) => void;
 
   isOnline: boolean;
   setOnline: (online: boolean) => void;
@@ -132,7 +148,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().showToast(`${t.device.connectedToast}: ${device.name}`);
       get().announce(`${t.device.connectedToast}. ${device.pondLabel}`);
     } finally {
-      set({ deviceState: 'live' });
+      set({ deviceState: get().activeDevice ? 'live' : 'disconnected' });
     }
   },
   connectUsb: async () => {
@@ -145,13 +161,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ deviceState: 'connecting' });
     try {
       const device = await ponds.connectUsbSensor();
-      set({ activeDevice: device, deviceSheetOpen: false });
+      set({ activeDevice: device, latestReading: null, deviceSheetOpen: false });
       get().showToast(`${t.device.connectedToast}: ${t.device.usbLabel}`);
     } catch {
       get().showToast(t.device.usbFailed);
     } finally {
-      set({ deviceState: 'live' });
+      set({ deviceState: get().activeDevice ? 'live' : 'disconnected' });
     }
+  },
+  disconnectDevice: async () => {
+    await getRepositories().ponds.disconnectDevice?.();
+    set({ deviceSheetOpen: false });
   },
 
   latestReading: null,
@@ -166,6 +186,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     const next = !get().anomalyInjected;
     getRepositories().ponds.injectAnomaly?.(next);
     set({ anomalyInjected: next });
+  },
+
+  simStep: -1,
+  startSimulation: async () => {
+    clearSimTimer();
+    if (!get().activeDevice) {
+      const first = get().devices[0];
+      if (first) await get().selectDevice(first.id);
+    }
+    getRepositories().ponds.injectAnomaly?.(true);
+    set({ anomalyInjected: true });
+
+    const run = (index: number) => {
+      if (index >= SIM_STEPS.length) {
+        get().stopSimulation(true);
+        return;
+      }
+      const step = SIM_STEPS[index];
+      set({ simStep: index });
+      const note = step.notification?.[get().language];
+      if (note) get().announce(`${note.title}. ${note.body}`);
+      simTimer = window.setTimeout(() => run(index + 1), step.durationMs);
+    };
+    run(0);
+  },
+  stopSimulation: (completed = false) => {
+    clearSimTimer();
+    if (get().simStep < 0) return;
+    stopSpeaking();
+    getRepositories().ponds.injectAnomaly?.(false);
+    set({ simStep: -1, anomalyInjected: false, isSpeaking: false });
+    if (completed) get().showToast('Simulation complete');
   },
 
   isOnline: typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -203,15 +255,30 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   initListeners: () => {
     const repos = getRepositories();
+    const devices = repos.ponds.listDevices?.() ?? [];
+    const initialDevice = repos.ponds.getActiveDevice?.() ?? null;
+    // Without a sensor picker (live Firebase feed) the app is always live; otherwise wait for a connection.
+    const hasPicker = devices.length > 0;
     set({
-      devices: repos.ponds.listDevices?.() ?? [],
-      activeDevice: repos.ponds.getActiveDevice?.() ?? null,
+      devices,
+      activeDevice: initialDevice,
+      deviceState: !hasPicker || initialDevice ? 'live' : 'disconnected',
     });
-    void repos.ponds.getLatestReading(DEFAULT_FARM_ID, DEFAULT_POND_ID).then((reading) => {
-      set({ latestReading: reading, lastUpdatedAt: Date.now() });
-    });
+    if (!hasPicker || initialDevice) {
+      void repos.ponds.getLatestReading(DEFAULT_FARM_ID, DEFAULT_POND_ID).then((reading) => {
+        set({ latestReading: reading, lastUpdatedAt: Date.now() });
+      });
+    }
 
-    const unsubDevice = repos.ponds.subscribeDevice?.((device) => set({ activeDevice: device }));
+    const unsubDevice = repos.ponds.subscribeDevice?.((device) => {
+      if (device) {
+        set({ activeDevice: device });
+        return;
+      }
+      get().stopSimulation();
+      set({ activeDevice: null, latestReading: null, deviceState: 'disconnected' });
+      get().showToast(TRANSLATIONS[get().language].device.disconnectedToast);
+    });
     const unsubReading = repos.ponds.subscribeLatestReading(
       DEFAULT_FARM_ID,
       DEFAULT_POND_ID,

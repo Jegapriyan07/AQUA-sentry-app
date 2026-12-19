@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
-  Bell,
   Camera,
   ClipboardPlus,
   Droplets,
   Leaf,
   MapPin,
   Mic,
+  Siren,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -72,7 +72,7 @@ export const HomeScreen: React.FC = () => {
             aria-label={t.home.tiles.nearbyAlerts}
             className="w-10 h-10 rounded-full bg-white/80 text-ink shadow-sm flex items-center justify-center relative"
           >
-            <Bell className="w-5 h-5" />
+            <Siren className="w-5 h-5 text-risk-accent" />
             <span className="w-2 h-2 rounded-full bg-risk-accent absolute top-2 right-2.5" />
           </button>
         </div>

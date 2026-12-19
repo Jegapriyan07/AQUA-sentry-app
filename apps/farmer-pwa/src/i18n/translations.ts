@@ -50,6 +50,10 @@ export interface Translations {
     usbUnsupported: string;
     usbFailed: string;
     connectedToast: string;
+    disconnected: string;
+    disconnectedToast: string;
+    disconnect: string;
+    waitingData: string;
     changeDevice: string;
     usbLabel: string;
   };
@@ -337,6 +341,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       usbUnsupported: 'USB sensors need Chrome or Edge',
       usbFailed: 'Could not open the USB sensor',
       connectedToast: 'Connected',
+      disconnected: 'Disconnected',
+      disconnectedToast: 'Sensor disconnected',
+      disconnect: 'Disconnect sensor',
+      waitingData: 'Waiting for data…',
       changeDevice: 'Change device',
       usbLabel: 'USB sensor node',
     },
@@ -629,6 +637,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       usbUnsupported: 'USB సెన్సార్‌కు Chrome లేదా Edge అవసరం',
       usbFailed: 'USB సెన్సార్ తెరవలేకపోయాము',
       connectedToast: 'కనెక్ట్ అయింది',
+      disconnected: 'డిస్‌కనెక్ట్',
+      disconnectedToast: 'సెన్సార్ డిస్‌కనెక్ట్ అయింది',
+      disconnect: 'సెన్సార్ డిస్‌కనెక్ట్ చేయి',
+      waitingData: 'డేటా కోసం వేచి ఉంది…',
       changeDevice: 'పరికరం మార్చండి',
       usbLabel: 'USB సెన్సార్ నోడ్',
     },
@@ -921,6 +933,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       usbUnsupported: 'USB सेंसर के लिए Chrome या Edge चाहिए',
       usbFailed: 'USB सेंसर नहीं खुल सका',
       connectedToast: 'कनेक्ट हो गया',
+      disconnected: 'डिस्कनेक्ट',
+      disconnectedToast: 'सेंसर डिस्कनेक्ट हो गया',
+      disconnect: 'सेंसर डिस्कनेक्ट करें',
+      waitingData: 'डेटा की प्रतीक्षा…',
       changeDevice: 'डिवाइस बदलें',
       usbLabel: 'USB सेंसर नोड',
     },

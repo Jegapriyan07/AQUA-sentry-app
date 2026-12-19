@@ -27,8 +27,10 @@ import { useAppStore } from '../store/useAppStore';
 import type { PondReading, RiskLevel } from '../types/domain';
 
 export const PondStatusScreen: React.FC = () => {
-  const { language, latestReading, lastUpdatedAt, announce } = useAppStore();
+  const { language, latestReading, lastUpdatedAt, announce, deviceState } = useAppStore();
   const t = TRANSLATIONS[language];
+  const hasData = latestReading !== null;
+  const dash = '--';
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null);
   const [windowHours, setWindowHours] = useState<24 | 168>(24);
   const [history, setHistory] = useState<PondReading[]>([]);
@@ -87,7 +89,15 @@ export const PondStatusScreen: React.FC = () => {
     },
   };
 
-  const banner = bannerConfig[overall];
+  const banner = hasData
+    ? bannerConfig[overall]
+    : {
+        bg: 'bg-aqua-mist',
+        iconBg: 'bg-ink-muted/60',
+        title: deviceState === 'connecting' ? t.device.connecting : t.device.disconnected,
+        sub: deviceState === 'live' ? t.device.waitingData : t.device.selectHint,
+        textColor: 'text-ink',
+      };
 
   const cards: Array<{
     key: MetricKey;
@@ -100,15 +110,15 @@ export const PondStatusScreen: React.FC = () => {
     {
       key: 'temperature',
       label: t.pondStatus.temperature,
-      value: reading.temperature.toFixed(1),
-      unit: '°C',
+      value: hasData ? reading.temperature.toFixed(1) : dash,
+      unit: hasData ? '°C' : '',
       icon: <Thermometer className="w-6 h-6 text-[#ea580c]" />,
       iconBg: 'bg-[#ffedd5]',
     },
     {
       key: 'ph',
       label: t.pondStatus.ph,
-      value: reading.ph.toFixed(1),
+      value: hasData ? reading.ph.toFixed(1) : dash,
       unit: '',
       icon: <Droplet className="w-6 h-6 text-[#0284c7]" />,
       iconBg: 'bg-[#e0f2fe]',
@@ -116,28 +126,29 @@ export const PondStatusScreen: React.FC = () => {
     {
       key: 'tds',
       label: t.pondStatus.tds,
-      value: reading.tds.toLocaleString('en-US'),
-      unit: 'ppm',
+      value: hasData ? reading.tds.toLocaleString('en-US') : dash,
+      unit: hasData ? 'ppm' : '',
       icon: <Waves className="w-6 h-6 text-[#0b7a6a]" />,
       iconBg: 'bg-healthy-bg',
     },
     {
       key: 'salinity',
       label: t.pondStatus.salinity,
-      value: reading.salinity.toFixed(1),
-      unit: 'ppt',
+      value: hasData ? reading.salinity.toFixed(1) : dash,
+      unit: hasData ? 'ppt' : '',
       icon: <Waves className="w-6 h-6 text-[#038d93]" />,
       iconBg: 'bg-aqua-tint',
     },
   ];
 
   const secondsAgo = Math.max(0, Math.round((now - lastUpdatedAt) / 1000));
-  const updatedText = secondsAgo < 2 ? t.common.justNow : `${secondsAgo}s`;
+  const updatedText = !hasData ? dash : secondsAgo < 2 ? t.common.justNow : `${secondsAgo}s`;
 
   const unitSpeech = (key: MetricKey, value: string, unit: string) =>
     `${cards.find((c) => c.key === key)?.label}: ${value} ${unit}`.trim();
 
   const openMetric = (key: MetricKey) => {
+    if (!hasData) return;
     setSelectedMetric(key);
     const card = cards.find((c) => c.key === key);
     if (card) announce(unitSpeech(key, card.value, card.unit));
@@ -148,7 +159,9 @@ export const PondStatusScreen: React.FC = () => {
     announce(hours === 24 ? t.pondStatus.trend24h : t.pondStatus.trend7d);
   };
 
-  const listenScript = loc(
+  const listenScript = !hasData
+    ? `${banner.title}. ${banner.sub}`
+    : loc(
     language,
     `${banner.title}. ${banner.sub}. Temperature is ${reading.temperature} degrees Celsius, pH is ${reading.ph}, TDS is ${reading.tds} ppm, and salinity is ${reading.salinity} ppt.`,
     `${banner.title}. ${banner.sub}. ఉష్ణోగ్రత ${reading.temperature} డిగ్రీలు, pH ${reading.ph}, TDS ${reading.tds} ppm, లవణీయత ${reading.salinity} ppt.`,
@@ -166,7 +179,9 @@ export const PondStatusScreen: React.FC = () => {
             <div
               className={`w-12 h-12 rounded-full ${banner.iconBg} text-white flex items-center justify-center shrink-0`}
             >
-              {overall === 'healthy' ? (
+              {!hasData ? (
+                <Radio className="w-6 h-6" />
+              ) : overall === 'healthy' ? (
                 <Check className="w-7 h-7 stroke-[3]" />
               ) : (
                 <AlertTriangle className="w-6 h-6" />
@@ -210,15 +225,17 @@ export const PondStatusScreen: React.FC = () => {
                   </div>
 
                   {/* Corner status badge */}
-                  <span
-                    className={`absolute bottom-2.5 right-2.5 w-5 h-5 rounded-full ${badgeColor} text-white flex items-center justify-center shadow-sm`}
-                  >
-                    {status === 'healthy' ? (
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    ) : (
-                      <AlertTriangle className="w-3 h-3" />
-                    )}
-                  </span>
+                  {hasData && (
+                    <span
+                      className={`absolute bottom-2.5 right-2.5 w-5 h-5 rounded-full ${badgeColor} text-white flex items-center justify-center shadow-sm`}
+                    >
+                      {status === 'healthy' ? (
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      ) : (
+                        <AlertTriangle className="w-3 h-3" />
+                      )}
+                    </span>
+                  )}
                 </button>
               );
             })}

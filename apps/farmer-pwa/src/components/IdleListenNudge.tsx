@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 
-export const IDLE_NUDGE_MS = 10_000;
+export const IDLE_NUDGE_MS = 25_000;
 
 /** Registers the voice-over script of the current screen so the idle nudge can read it. */
 export function useRegisterListen(script: string) {
@@ -16,14 +16,14 @@ export function useRegisterListen(script: string) {
 }
 
 /**
- * After 10 s without any tap or key press, the whole screen fades out and a single
+ * After 25 s without any tap or key press, the whole screen fades out and a single
  * "Listen" button pops out, recommending the voice-over. Mount inside the phone frame.
  */
 export const IdleListenNudge: React.FC = () => {
   const { pathname } = useLocation();
   const language = useAppStore((s) => s.language);
   const isSpeaking = useAppStore((s) => s.isSpeaking);
-  const blocked = useAppStore((s) => s.a11yOpen || s.deviceSheetOpen);
+  const blocked = useAppStore((s) => s.a11yOpen || s.deviceSheetOpen || s.simStep >= 0);
   const script = useAppStore((s) => s.pageListenScript);
   const speak = useAppStore((s) => s.speak);
   const t = TRANSLATIONS[language];

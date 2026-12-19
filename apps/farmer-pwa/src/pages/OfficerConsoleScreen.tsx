@@ -13,8 +13,6 @@ import {
   ShieldCheck,
   Smartphone,
   Users,
-  Volume2,
-  VolumeX,
   WifiOff,
   XCircle,
 } from 'lucide-react';
@@ -206,7 +204,7 @@ const EvalResults: React.FC<{ metrics: EvaluationMetrics; t: Translations['offic
 
 export const OfficerConsoleScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { language, speak, announce, isSpeaking } = useAppStore();
+  const { language } = useAppStore();
   const t = TRANSLATIONS[language].officer;
   const labels = signalLabels(t);
 
@@ -275,13 +273,11 @@ export const OfficerConsoleScreen: React.FC = () => {
 
   const goTab = (next: OfficerTab) => {
     setTab(next);
-    announce(t.tabs[next]);
   };
 
   const showOnMap = (c: OutbreakCluster) => {
     setFocus({ lat: c.center.lat, lng: c.center.lng, key: Date.now() });
     setTab('map');
-    announce(t.tabs.map);
   };
 
   const flaggedFarms = snapshot.farms.filter((f) => f.riskLevel !== 'healthy').length;
@@ -474,19 +470,6 @@ export const OfficerConsoleScreen: React.FC = () => {
               <Clock className="w-4 h-4 text-ink-muted" />
               <span className="tabular-nums">{clock.toLocaleTimeString(speechLocale(language))}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => speak(t.listenScript)}
-              aria-label={isSpeaking ? TRANSLATIONS[language].common.stopListening : TRANSLATIONS[language].common.listen}
-              className={`min-h-[40px] px-3.5 rounded-full border text-[13px] font-bold flex items-center gap-1.5 ${
-                isSpeaking
-                  ? 'bg-teal-action text-white border-teal-action'
-                  : 'bg-white text-teal-deep border-teal-deep/15'
-              }`}
-            >
-              {isSpeaking ? <VolumeX className="w-[18px] h-[18px]" /> : <Volume2 className="w-[18px] h-[18px]" />}
-              {isSpeaking ? TRANSLATIONS[language].common.stopListening : TRANSLATIONS[language].common.listen}
-            </button>
             <AccessibilityButton />
             <LanguagePicker />
           </div>

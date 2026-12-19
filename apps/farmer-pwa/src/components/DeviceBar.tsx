@@ -1,5 +1,5 @@
 import React from 'react';
-import { Accessibility, Check, ChevronDown, Cpu, Loader2, Usb, X } from 'lucide-react';
+import { Accessibility, Check, ChevronDown, Cpu, Loader2, Unplug, Usb, X } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 
@@ -27,6 +27,7 @@ export const DeviceBar: React.FC = () => {
   const { language, activeDevice, deviceState, devices, setDeviceSheetOpen } = useAppStore();
   const t = TRANSLATIONS[language].device;
   const connecting = deviceState === 'connecting';
+  const disconnected = deviceState === 'disconnected';
   const canSelect = devices.length > 0;
 
   return (
@@ -41,16 +42,22 @@ export const DeviceBar: React.FC = () => {
       >
         {connecting ? (
           <Loader2 className="w-4 h-4 animate-spin text-teal-action shrink-0" />
+        ) : disconnected ? (
+          <span className="inline-flex w-2.5 h-2.5 rounded-full bg-ink-muted/50 shrink-0" />
         ) : (
           <span className="relative flex w-2.5 h-2.5 shrink-0">
             <span className="absolute inline-flex w-full h-full rounded-full bg-healthy-accent opacity-60 animate-ping" />
             <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-healthy-accent" />
           </span>
         )}
-        <span className="text-healthy-text uppercase tracking-wide text-[12px] shrink-0">
-          {connecting ? t.connecting : t.live}
+        <span
+          className={`uppercase tracking-wide text-[12px] shrink-0 ${
+            disconnected ? 'text-ink-muted' : 'text-healthy-text'
+          }`}
+        >
+          {connecting ? t.connecting : disconnected ? t.disconnected : t.live}
         </span>
-        {activeDevice && (
+        {activeDevice && !disconnected && (
           <span className="truncate text-ink-muted font-semibold">{activeDevice.pondLabel}</span>
         )}
         {canSelect && <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" />}
@@ -69,6 +76,7 @@ export const DeviceSheet: React.FC = () => {
     setDeviceSheetOpen,
     selectDevice,
     connectUsb,
+    disconnectDevice,
   } = useAppStore();
   const t = TRANSLATIONS[language].device;
 
@@ -142,6 +150,18 @@ export const DeviceSheet: React.FC = () => {
           {connecting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Usb className="w-5 h-5" />}
           {usbSupported ? t.usbConnect : t.usbUnsupported}
         </button>
+
+        {activeDevice && (
+          <button
+            type="button"
+            disabled={connecting}
+            onClick={() => void disconnectDevice()}
+            className="w-full min-h-[48px] rounded-2xl bg-risk-bg text-risk-text font-bold text-[14.5px] flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <Unplug className="w-5 h-5" />
+            {t.disconnect}
+          </button>
+        )}
       </div>
     </div>
   );

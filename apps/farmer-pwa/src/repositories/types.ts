@@ -23,9 +23,10 @@ export interface PondRepository {
   listDevices?(): DeviceInfo[];
   getActiveDevice?(): DeviceInfo | null;
   connectDevice?(deviceId: string): Promise<DeviceInfo>;
+  disconnectDevice?(): Promise<void>;
   connectUsbSensor?(): Promise<DeviceInfo>;
   isUsbSupported?(): boolean;
-  subscribeDevice?(cb: (device: DeviceInfo) => void): () => void;
+  subscribeDevice?(cb: (device: DeviceInfo | null) => void): () => void;
 }
 
 export interface ReportRepository {

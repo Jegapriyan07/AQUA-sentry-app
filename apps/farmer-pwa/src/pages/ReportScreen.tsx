@@ -32,7 +32,8 @@ const SIGN_OPTIONS: ShrimpSign[] = [
 
 export const ReportScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { language, showToast } = useAppStore();
+  const { language, showToast, activeDevice } = useAppStore();
+  const pondId = activeDevice?.pondId ?? DEFAULT_POND_ID;
   const t = TRANSLATIONS[language];
 
   const [mortality, setMortality] = useState<MortalityLevel>('none');
@@ -153,7 +154,7 @@ export const ReportScreen: React.FC = () => {
     try {
       const saved = await getRepositories().reports.submitReport({
         farmId: DEFAULT_FARM_ID,
-        pondId: DEFAULT_POND_ID,
+        pondId,
         timestamp: new Date().toISOString(),
         mortality,
         mortalityCount,
@@ -383,7 +384,7 @@ export const ReportScreen: React.FC = () => {
           <div className="flex items-center justify-center gap-1.5 text-[11.5px] font-semibold text-ink-muted">
             <MapPin className="w-3.5 h-3.5 text-healthy-accent" />
             <span>
-              {t.report.gpsAttached} ({DEFAULT_POND_ID} · {gps.lat.toFixed(3)}, {gps.lng.toFixed(3)})
+              {t.report.gpsAttached} ({pondId} · {gps.lat.toFixed(3)}, {gps.lng.toFixed(3)})
             </span>
           </div>
 

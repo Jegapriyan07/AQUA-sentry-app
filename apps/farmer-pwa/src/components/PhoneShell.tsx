@@ -6,6 +6,7 @@ import { useAppStore, type TextScale } from '../store/useAppStore';
 import { A11yPanel } from './A11yPanel';
 import { DeviceBar, DeviceSheet } from './DeviceBar';
 import { IdleListenNudge } from './IdleListenNudge';
+import { SimulationOverlay } from './SimulationOverlay';
 
 interface PhoneShellProps {
   children: React.ReactNode;
@@ -26,12 +27,14 @@ const ROUTE_NAMES: Record<string, keyof Translations['nav']> = {
 const TEXT_ZOOM: Record<TextScale, number> = { normal: 1, large: 1.15, xlarge: 1.3 };
 
 export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
-  const { language, a11y, anomalyInjected, toggleAnomalyInjected, isOnline, toast } = useAppStore();
+  const { language, a11y, simStep, startSimulation, stopSimulation, isOnline, toast } = useAppStore();
   const t = TRANSLATIONS[language];
   const navigate = useNavigate();
   const location = useLocation();
   const isOfficer = location.pathname.startsWith('/officer');
   const zoom = TEXT_ZOOM[a11y.textScale];
+  const simRunning = simStep >= 0;
+  const toggleSimulation = () => (simRunning ? stopSimulation() : void startSimulation());
 
   useEffect(() => {
     const root = document.documentElement;
@@ -46,8 +49,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
     if (lastPath.current === location.pathname) return;
     lastPath.current = location.pathname;
     const key = ROUTE_NAMES[location.pathname];
-    if (!key) return;
+    if (!key || key === 'officer') return;
     const state = useAppStore.getState();
+    if (state.simStep >= 0) return;
     state.announce(TRANSLATIONS[state.language].nav[key]);
   }, [location.pathname]);
 
@@ -90,13 +94,13 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
 
         <button
           type="button"
-          onClick={toggleAnomalyInjected}
+          onClick={toggleSimulation}
           className={`px-3 py-1 rounded-full font-semibold flex items-center gap-1 border transition ${
-            anomalyInjected
+            simRunning
               ? 'bg-risk-accent text-white border-risk-accent'
               : 'bg-white text-ink-muted border-teal-deep/15 hover:border-watch-accent'
           }`}
-          title="Push abnormal pH / temperature through the live feed"
+          title="Run the step-by-step alert simulation"
         >
           <FlaskConical className="w-3.5 h-3.5" />
           {t.injectAnomaly}
@@ -138,6 +142,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
           {children}
         </main>
 
+        <SimulationOverlay />
         <IdleListenNudge />
 
         {/* Mobile bottom quick switcher for Officer / test controls */}
@@ -152,9 +157,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
           </button>
           <button
             type="button"
-            onClick={toggleAnomalyInjected}
+            onClick={toggleSimulation}
             className={`px-2 py-0.5 rounded-full font-semibold shrink-0 ${
-              anomalyInjected ? 'bg-risk-accent text-white' : 'bg-aqua-tint text-teal-deep'
+              simRunning ? 'bg-risk-accent text-white' : 'bg-aqua-tint text-teal-deep'
             }`}
           >
             {t.injectAnomaly}

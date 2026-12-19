@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, ChevronLeft, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, Siren, Volume2, VolumeX } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
 import { useRegisterListen } from './IdleListenNudge';
@@ -42,7 +42,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           aria-label={t.home.tiles.nearbyAlerts}
           className="w-11 h-11 rounded-full flex items-center justify-center text-ink hover:bg-aqua-tint/60 active:scale-95 transition relative"
         >
-          <Bell className="w-5 h-5" />
+          <Siren className="w-5 h-5 text-risk-accent" />
           <span className="w-2 h-2 rounded-full bg-risk-accent absolute top-2.5 right-2.5" />
         </button>
       ) : (

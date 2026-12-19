@@ -1,31 +1,84 @@
 import { speechLocale } from '../i18n/localize';
 import type { FeedingLevel, Language, MortalityLevel, ShrimpSign } from '../types/domain';
 
+const WORDS_PER_PHRASE = 3;
+const SPEECH_RATE = 0.85;
+const PHRASE_PAUSE_MS = 140;
+const COMMA_PAUSE_MS = 320;
+const SENTENCE_PAUSE_MS = 520;
+
+let speechRun = 0;
+let pauseTimer: number | null = null;
+
+interface Phrase {
+  text: string;
+  pauseMs: number;
+}
+
+/** Splits text into short phrases so the voice leaves a clear gap between word groups. */
+function toPhrases(text: string): Phrase[] {
+  const phrases: Phrase[] = [];
+  const segments = text.match(/[^.,;:!?।\n]+[.,;:!?।]*/g) ?? [];
+  for (const segment of segments) {
+    const words = segment.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) continue;
+    const last = words[words.length - 1];
+    const endPause = /[.!?।]$/.test(last)
+      ? SENTENCE_PAUSE_MS
+      : /[,;:]$/.test(last)
+        ? COMMA_PAUSE_MS
+        : PHRASE_PAUSE_MS;
+    for (let i = 0; i < words.length; i += WORDS_PER_PHRASE) {
+      const group = words.slice(i, i + WORDS_PER_PHRASE);
+      const isLast = i + WORDS_PER_PHRASE >= words.length;
+      phrases.push({ text: group.join(' '), pauseMs: isLast ? endPause : PHRASE_PAUSE_MS });
+    }
+  }
+  return phrases;
+}
+
 export function speakText(text: string, lang: Language, onEnd?: () => void): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onEnd?.();
     return;
   }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
+  stopSpeaking();
+  const run = ++speechRun;
+  const phrases = toPhrases(text);
   const locale = speechLocale(lang);
-  utterance.lang = locale;
-  utterance.rate = 0.95;
-
-  const voices = window.speechSynthesis.getVoices();
   const base = locale.split('-')[0];
+  const voices = window.speechSynthesis.getVoices();
   const preferred =
     voices.find((v) => v.lang.toLowerCase().replace('_', '-') === locale.toLowerCase()) ||
     voices.find((v) => v.lang.toLowerCase().startsWith(base));
-  if (preferred) {
-    utterance.voice = preferred;
-  }
-  utterance.onend = () => onEnd?.();
-  utterance.onerror = () => onEnd?.();
-  window.speechSynthesis.speak(utterance);
+
+  const speakAt = (index: number) => {
+    if (run !== speechRun) return;
+    if (index >= phrases.length) {
+      onEnd?.();
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(phrases[index].text);
+    utterance.lang = locale;
+    utterance.rate = SPEECH_RATE;
+    if (preferred) utterance.voice = preferred;
+    const next = () => {
+      if (run !== speechRun) return;
+      pauseTimer = window.setTimeout(() => speakAt(index + 1), phrases[index].pauseMs);
+    };
+    utterance.onend = next;
+    utterance.onerror = next;
+    window.speechSynthesis.speak(utterance);
+  };
+  speakAt(0);
 }
 
 export function stopSpeaking(): void {
+  speechRun++;
+  if (pauseTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(pauseTimer);
+    pauseTimer = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }

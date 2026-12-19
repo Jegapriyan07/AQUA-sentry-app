@@ -26,7 +26,8 @@ import type {
 } from '../types/domain';
 
 export const FarmViewScreen: React.FC = () => {
-  const { language, latestReading } = useAppStore();
+  const { language, latestReading, activeDevice } = useAppStore();
+  const pondId = activeDevice?.pondId ?? DEFAULT_POND_ID;
   const t = TRANSLATIONS[language];
   const navState = useLocation().state as { newReportId?: string } | null;
   const newReportId = navState?.newReportId;
@@ -40,9 +41,15 @@ export const FarmViewScreen: React.FC = () => {
 
   useEffect(() => {
     const repos = getRepositories();
-    void repos.ponds.getReadingHistory(DEFAULT_FARM_ID, DEFAULT_POND_ID, windowHours).then(setHistory);
-    void repos.reports.listReports(DEFAULT_FARM_ID).then(setReports);
-  }, [windowHours, latestReading]);
+    if (activeDevice) {
+      void repos.ponds.getReadingHistory(DEFAULT_FARM_ID, pondId, windowHours).then(setHistory);
+    } else {
+      setHistory([]);
+    }
+    void repos.reports
+      .listReports(DEFAULT_FARM_ID)
+      .then((all) => setReports(all.filter((r) => r.pondId === pondId)));
+  }, [windowHours, latestReading, activeDevice, pondId]);
 
   useEffect(() => {
     void getRepositories().alerts.getAllFarms().then(setFarms);
@@ -168,7 +175,12 @@ export const FarmViewScreen: React.FC = () => {
             </div>
 
             {/* Temperature + pH chart */}
-            <div className="h-44 w-full">
+            <div className="h-44 w-full relative">
+              {chartData.length === 0 && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center text-[13px] font-bold text-ink-muted">
+                  --
+                </div>
+              )}
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5f2f4" />

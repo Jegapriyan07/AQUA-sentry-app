@@ -38,7 +38,6 @@ import type {
 } from '../types/domain';
 
 const TICK_MS = 3000;
-const HARDWARE_STALE_MS = 30_000;
 const LIVE_BUFFER_SIZE = 1200;
 const CHART_POINTS = 160;
 
@@ -69,12 +68,16 @@ export const SIM_DEVICES: DeviceInfo[] = [
   },
 ];
 
-const DEVICE_OFFSETS: Record<string, { temp: number; ph: number; tds: number; sal: number }> = {
-  'node-a1': { temp: 0, ph: 0, tds: 0, sal: 0 },
-  'node-b2': { temp: 0.7, ph: -0.18, tds: 170, sal: 1.4 },
-  'node-c3': { temp: -0.5, ph: 0.12, tds: -130, sal: -1.6 },
+// A1 reads healthy, B2 sits in the watch band, C3 is in the high-risk band.
+const DEVICE_OFFSETS: Record<
+  string,
+  { temp: number; ph: number; tds: number; sal: number; doxy: number }
+> = {
+  'node-a1': { temp: 0, ph: 0, tds: 0, sal: 0, doxy: 0 },
+  'node-b2': { temp: 4.1, ph: 0.9, tds: 410, sal: 3.5, doxy: -1.1 },
+  'node-c3': { temp: 5.6, ph: -0.7, tds: 900, sal: 9, doxy: -2.1 },
 };
-const NO_OFFSET = { temp: 0, ph: 0, tds: 0, sal: 0 };
+const NO_OFFSET = { temp: 0, ph: 0, tds: 0, sal: 0, doxy: 0 };
 
 function downsample<T>(items: T[], max: number): T[] {
   if (items.length <= max) return items;
@@ -95,14 +98,13 @@ class MockSimulationEngine {
   dataGapSimulated = false;
 
   activeDevice: DeviceInfo = SIM_DEVICES[0];
-  private fallbackDevice: DeviceInfo = SIM_DEVICES[0];
   private seedHistory: PondReading[] = this.buildSeed(SIM_DEVICES[0]);
   private live: PondReading[] = [];
   private walk = this.walkFromSeed();
   private hardware: SerialSensorHandle | null = null;
-  private lastHardwareAt = 0;
   private listeners = new Set<(r: PondReading) => void>();
-  private deviceListeners = new Set<(d: DeviceInfo) => void>();
+  private deviceListeners = new Set<(d: DeviceInfo | null) => void>();
+  connected = false;
   private timerId: number | null = null;
 
   constructor() {
@@ -118,6 +120,10 @@ class MockSimulationEngine {
       ph: Number((r.ph + off.ph).toFixed(2)),
       tds: Math.round(r.tds + off.tds),
       salinity: Number((r.salinity + off.sal).toFixed(1)),
+      dissolvedOxygen:
+        r.dissolvedOxygen === undefined
+          ? undefined
+          : Number((r.dissolvedOxygen + off.doxy).toFixed(2)),
     }));
   }
 
@@ -151,7 +157,7 @@ class MockSimulationEngine {
 
   injectAnomaly(enabled: boolean) {
     this.anomalyInjected = enabled;
-    this.emitTick(true);
+    this.emitTick();
   }
 
   private publish(reading: PondReading) {
@@ -159,8 +165,8 @@ class MockSimulationEngine {
     this.listeners.forEach((cb) => cb(reading));
   }
 
-  emitTick(force = false) {
-    if (!force && this.hardware && Date.now() - this.lastHardwareAt < HARDWARE_STALE_MS) return;
+  emitTick() {
+    if (!this.connected || this.hardware) return;
     const now = new Date();
     const hour = now.getHours() + now.getMinutes() / 60;
     const diurnal = Math.sin(((hour - 6) / 24) * Math.PI * 2);
@@ -192,7 +198,9 @@ class MockSimulationEngine {
       tds: Math.max(600, Math.round(w.tds)),
       salinity: Math.max(5, Number(w.sal.toFixed(1))),
       turbidity: Number((26 + jitter(3)).toFixed(1)),
-      dissolvedOxygen: Number((this.anomalyInjected ? 3.4 : 5.7 + jitter(0.2)).toFixed(2)),
+      dissolvedOxygen: Number(
+        (this.anomalyInjected ? 3.4 : 5.7 + off.doxy + jitter(0.2)).toFixed(2)
+      ),
       simulated: true,
       deviceId: this.activeDevice.id,
     });
@@ -210,13 +218,20 @@ class MockSimulationEngine {
     await new Promise((r) => setTimeout(r, 900));
     await this.releaseHardware();
     this.activeDevice = device;
-    this.fallbackDevice = device;
+    this.connected = true;
     this.seedHistory = this.buildSeed(device);
     this.live = [];
     this.walk = this.walkFromSeed();
-    this.emitTick(true);
+    this.emitTick();
     this.deviceListeners.forEach((cb) => cb(device));
     return device;
+  }
+
+  async disconnectDevice(): Promise<void> {
+    await this.releaseHardware();
+    this.connected = false;
+    this.live = [];
+    this.deviceListeners.forEach((cb) => cb(null));
   }
 
   async connectUsbSensor(): Promise<DeviceInfo> {
@@ -230,7 +245,6 @@ class MockSimulationEngine {
     };
     const handle = await openSerialSensor(
       (sample) => {
-        this.lastHardwareAt = Date.now();
         this.publish({
           id: `hw-${Date.now()}`,
           farmId: DEFAULT_FARM_ID,
@@ -243,13 +257,15 @@ class MockSimulationEngine {
       },
       () => {
         this.hardware = null;
-        this.activeDevice = this.fallbackDevice;
-        this.deviceListeners.forEach((cb) => cb(this.fallbackDevice));
+        this.connected = false;
+        this.live = [];
+        this.deviceListeners.forEach((cb) => cb(null));
       }
     );
     await this.releaseHardware();
     this.hardware = handle;
-    this.lastHardwareAt = 0;
+    this.connected = true;
+    this.live = [];
     this.activeDevice = usbDevice;
     this.deviceListeners.forEach((cb) => cb(usbDevice));
     return usbDevice;
@@ -262,7 +278,7 @@ class MockSimulationEngine {
     };
   }
 
-  subscribeDevice(cb: (d: DeviceInfo) => void): () => void {
+  subscribeDevice(cb: (d: DeviceInfo | null) => void): () => void {
     this.deviceListeners.add(cb);
     return () => {
       this.deviceListeners.delete(cb);
@@ -290,10 +306,13 @@ export function createMockRepositories(): AquaSentryRepositories {
       return SIM_DEVICES;
     },
     getActiveDevice() {
-      return engine.activeDevice;
+      return engine.connected ? engine.activeDevice : null;
     },
     connectDevice(deviceId) {
       return engine.connectDevice(deviceId);
+    },
+    disconnectDevice() {
+      return engine.disconnectDevice();
     },
     connectUsbSensor() {
       return engine.connectUsbSensor();

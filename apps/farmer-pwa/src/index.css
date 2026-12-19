@@ -196,6 +196,21 @@ body {
     idle-pulse 1.5s ease-out 1.3s infinite;
 }
 
+/* Test Alert simulation: push notification slides in from the top */
+@keyframes sim-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.sim-notification {
+  animation: sim-slide-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Leaflet map container overrides */
 .leaflet-container {
   font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', system-ui, sans-serif;
