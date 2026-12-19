@@ -5,8 +5,10 @@ import { TRANSLATIONS, type Translations } from '../i18n/translations';
 import { useAppStore, type TextScale } from '../store/useAppStore';
 import { A11yPanel } from './A11yPanel';
 import { DeviceBar, DeviceSheet } from './DeviceBar';
+import { FarmerWalkthrough } from './FarmerWalkthrough';
 import { IdleListenNudge } from './IdleListenNudge';
 import { SimulationOverlay } from './SimulationOverlay';
+import { subscribeMqttSensor } from '../services/mqttSensor';
 
 interface PhoneShellProps {
   children: React.ReactNode;
@@ -21,13 +23,18 @@ const ROUTE_NAMES: Record<string, keyof Translations['nav']> = {
   '/remedies': 'remedies',
   '/report': 'report',
   '/farm': 'farm',
+  '/insights': 'insights',
+  '/weather': 'weather',
   '/officer': 'officer',
 };
 
 const TEXT_ZOOM: Record<TextScale, number> = { normal: 1, large: 1.15, xlarge: 1.3 };
 
 export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
-  const { language, a11y, simStep, startSimulation, stopSimulation, isOnline, toast } = useAppStore();
+  const { language, a11y, simStep, startSimulation, stopSimulation, isOnline, toast, activeDevice } = useAppStore();
+  const setLatestReading = useAppStore((state) => state.setLatestReading);
+  const setDeviceState = useAppStore((state) => state.setDeviceState);
+  const showToast = useAppStore((state) => state.showToast);
   const t = TRANSLATIONS[language];
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,6 +49,37 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
     root.dataset.contrast = a11y.highContrast ? 'high' : 'normal';
     root.lang = language;
   }, [a11y.background, a11y.highContrast, language]);
+
+  useEffect(() => {
+    if (!activeDevice) return;
+    const isCustomNode = activeDevice.id.startsWith('custom-');
+    let lastError = '';
+    return subscribeMqttSensor(
+      (state) => {
+        if (state.status === 'error') {
+          setDeviceState('disconnected');
+          if (state.message !== lastError) {
+            lastError = state.message;
+            showToast(state.message);
+          }
+        } else if (isCustomNode) {
+          setDeviceState(state.status === 'waiting' ? 'disconnected' : 'connecting');
+        }
+      },
+      (reading) => {
+        if (reading.pondId !== activeDevice.pondId) return;
+        setLatestReading(reading);
+        if (
+          isCustomNode &&
+          window.localStorage.getItem('aquasentry_sensor_walkthrough_seen') !== 'true'
+        ) {
+          window.localStorage.setItem('aquasentry_farmer_walkthrough_pending', 'true');
+          window.dispatchEvent(new Event('aquasentry:walkthrough'));
+        }
+      },
+      activeDevice.pondId
+    );
+  }, [activeDevice?.id, activeDevice?.pondId, setDeviceState, setLatestReading, showToast]);
 
   // Speak the name of every screen the user opens (skipped on first load: browsers block autoplay speech).
   const lastPath = useRef(location.pathname);
@@ -108,7 +146,9 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
       </div>
 
       {/* Device Frame: full-screen on mobile, centered phone frame on desktop */}
-      <div className="relative w-full sm:w-[392px] min-h-screen sm:min-h-0 sm:h-[812px] bg-paper sm:rounded-[44px] sm:border-[8px] sm:border-[#12262b] sm:shadow-phone flex flex-col overflow-x-hidden overflow-y-hidden">
+      <div
+        className="relative w-full sm:w-[392px] min-h-screen sm:min-h-0 sm:h-[812px] app-screen-background sm:rounded-[44px] sm:border-[8px] sm:border-[#12262b] sm:shadow-phone flex flex-col overflow-x-hidden overflow-y-hidden"
+      >
         {/* Status bar + Notch on desktop/tablet */}
         <div className="hidden sm:flex items-center justify-between px-7 pt-2.5 pb-1.5 bg-transparent shrink-0 select-none z-20">
           <span className="text-[13px] font-bold text-ink tracking-tight">9:41</span>
@@ -138,7 +178,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
         )}
 
         {/* Main scrollable viewport */}
-        <main className="flex-1 overflow-y-auto phone-scroll flex flex-col" style={{ zoom }}>
+        <main className="flex-1 overflow-y-auto phone-scroll app-screen-background flex flex-col" style={{ zoom }}>
           {children}
         </main>
 
@@ -169,6 +209,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
 
       <A11yPanel />
       <DeviceSheet />
+      <FarmerWalkthrough />
     </div>
   );
 };

@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PhoneShell } from './components/PhoneShell';
 import { CheckShrimpScreen } from './pages/CheckShrimpScreen';
 import { FarmViewScreen } from './pages/FarmViewScreen';
+import { FarmInsightsScreen } from './pages/FarmInsightsScreen';
+import { WeatherScreen } from './pages/WeatherScreen';
 import { HealthResultScreen } from './pages/HealthResultScreen';
 import { HomeScreen } from './pages/HomeScreen';
 import { NearbyAlertsScreen } from './pages/NearbyAlertsScreen';
@@ -31,6 +33,8 @@ export const App: React.FC = () => {
           <Route path="/remedies" element={<RemedyGuideScreen />} />
           <Route path="/report" element={<ReportScreen />} />
           <Route path="/farm" element={<FarmViewScreen />} />
+          <Route path="/insights" element={<FarmInsightsScreen />} />
+          <Route path="/weather" element={<WeatherScreen />} />
           <Route path="/officer" element={<OfficerConsoleScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

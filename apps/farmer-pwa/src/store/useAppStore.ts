@@ -9,6 +9,7 @@ import type { DeviceInfo, DiseaseRiskAssessment, Language, PondReading } from '.
 
 const LANG_STORAGE_KEY = 'aquasentry_lang';
 const A11Y_STORAGE_KEY = 'aquasentry_a11y';
+const REGISTERED_NODES_KEY = 'aquasentry_registered_nodes';
 
 export type TextScale = 'normal' | 'large' | 'xlarge';
 export type BackgroundTheme = 'mint' | 'aqua' | 'sand' | 'paper';
@@ -28,9 +29,9 @@ export const DEFAULT_A11Y: A11ySettings = {
 };
 
 function getInitialLanguage(): Language {
-  if (typeof window === 'undefined') return 'en';
+  if (typeof window === 'undefined') return 'te';
   const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
-  return LANGUAGES.some((l) => l.code === saved) ? (saved as Language) : 'en';
+  return LANGUAGES.some((l) => l.code === saved) ? (saved as Language) : 'te';
 }
 
 function getInitialA11y(): A11ySettings {
@@ -40,6 +41,25 @@ function getInitialA11y(): A11ySettings {
     return raw ? { ...DEFAULT_A11Y, ...(JSON.parse(raw) as Partial<A11ySettings>) } : DEFAULT_A11Y;
   } catch {
     return DEFAULT_A11Y;
+  }
+}
+
+function getRegisteredNodes(): DeviceInfo[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(REGISTERED_NODES_KEY) ?? '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(
+      (item): item is DeviceInfo =>
+        item &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.pondId === 'string' &&
+        typeof item.pondLabel === 'string' &&
+        item.kind === 'node'
+    );
+  } catch {
+    return [];
   }
 }
 
@@ -70,6 +90,8 @@ interface AppState {
   deviceState: DeviceState;
   deviceSheetOpen: boolean;
   setDeviceSheetOpen: (open: boolean) => void;
+  setDeviceState: (deviceState: DeviceState) => void;
+  registerNode: (input: { name: string; pondId: string; pondLabel: string }) => DeviceInfo;
   selectDevice: (deviceId: string) => Promise<void>;
   connectUsb: () => Promise<void>;
   disconnectDevice: () => Promise<void>;
@@ -132,23 +154,61 @@ export const useAppStore = create<AppState>((set, get) => ({
   a11yOpen: false,
   setA11yOpen: (open) => set({ a11yOpen: open }),
 
-  devices: [],
+  devices: getRegisteredNodes(),
   activeDevice: null,
   deviceState: 'live',
   deviceSheetOpen: false,
   setDeviceSheetOpen: (open) => set({ deviceSheetOpen: open }),
+  setDeviceState: (deviceState) => set({ deviceState }),
+  registerNode: ({ name, pondId, pondLabel }) => {
+    const normalizedPondId = pondId.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+    if (!name.trim() || !normalizedPondId || !pondLabel.trim()) {
+      throw new Error('invalid-node');
+    }
+    const existing = get().devices.find((device) => device.pondId.toLowerCase() === normalizedPondId);
+    if (existing) throw new Error('node-id-taken');
+
+    const node: DeviceInfo = {
+      id: `custom-${normalizedPondId}`,
+      name: name.trim(),
+      kind: 'node',
+      pondId: normalizedPondId,
+      pondLabel: pondLabel.trim(),
+    };
+    const devices = [...get().devices, node];
+    try {
+      window.localStorage.setItem(
+        REGISTERED_NODES_KEY,
+        JSON.stringify(devices.filter((item) => item.id.startsWith('custom-')))
+      );
+    } catch {
+      throw new Error('node-save-failed');
+    }
+    set({ devices });
+    return node;
+  },
   selectDevice: async (deviceId) => {
     const ponds = getRepositories().ponds;
-    if (!ponds.connectDevice) return;
+    const knownDevice = ponds.listDevices?.().find((device) => device.id === deviceId);
+    const registeredDevice = get().devices.find((device) => device.id === deviceId);
+    if (!knownDevice && !registeredDevice) return;
     set({ deviceState: 'connecting' });
     try {
-      const device = await ponds.connectDevice(deviceId);
+      let device: DeviceInfo;
+      if (knownDevice && ponds.connectDevice) {
+        device = await ponds.connectDevice(deviceId);
+      } else if (registeredDevice) {
+        device = registeredDevice;
+      } else {
+        return;
+      }
+      if (!knownDevice) set({ latestReading: null });
       set({ activeDevice: device, deviceSheetOpen: false });
       const t = TRANSLATIONS[get().language];
-      get().showToast(`${t.device.connectedToast}: ${device.name}`);
-      get().announce(`${t.device.connectedToast}. ${device.pondLabel}`);
+      get().showToast(knownDevice ? `${t.device.connectedToast}: ${device.name}` : t.device.nodeSelected);
+      get().announce(`${knownDevice ? t.device.connectedToast : t.device.nodeSelected}. ${device.pondLabel}`);
     } finally {
-      set({ deviceState: get().activeDevice ? 'live' : 'disconnected' });
+      set({ deviceState: get().activeDevice && knownDevice ? 'live' : 'disconnected' });
     }
   },
   connectUsb: async () => {
@@ -176,7 +236,12 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   latestReading: null,
   lastUpdatedAt: Date.now(),
-  setLatestReading: (reading) => set({ latestReading: reading, lastUpdatedAt: Date.now() }),
+  setLatestReading: (reading) =>
+    set({
+      latestReading: reading,
+      lastUpdatedAt: Date.now(),
+      deviceState: get().activeDevice ? 'live' : get().deviceState,
+    }),
 
   lastAssessment: null,
   setLastAssessment: (assessment) => set({ lastAssessment: assessment }),
@@ -255,7 +320,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   initListeners: () => {
     const repos = getRepositories();
-    const devices = repos.ponds.listDevices?.() ?? [];
+    const repoDevices = repos.ponds.listDevices?.() ?? [];
+    const devices = [...repoDevices, ...getRegisteredNodes().filter((node) => !repoDevices.some((device) => device.id === node.id))];
     const initialDevice = repos.ponds.getActiveDevice?.() ?? null;
     // Without a sensor picker (live Firebase feed) the app is always live; otherwise wait for a connection.
     const hasPicker = devices.length > 0;
@@ -283,7 +349,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       DEFAULT_FARM_ID,
       DEFAULT_POND_ID,
       (reading) => {
-        set({ latestReading: reading, lastUpdatedAt: Date.now() });
+        const selectedPondId = get().activeDevice?.pondId ?? DEFAULT_POND_ID;
+        if (reading.pondId === selectedPondId) {
+          set({ latestReading: reading, lastUpdatedAt: Date.now() });
+        }
       }
     );
 

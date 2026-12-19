@@ -122,6 +122,8 @@ export function parseVoiceInput(transcript: string): SpeechRecognitionResultPars
   else if (/(alert|nearby|map|cluster|హెచ్చరిక|సమీప|चेतावनी|आस-पास|नक्शा)/.test(lower)) route = '/alerts';
   else if (/(remedy|action|step|fix|నివారణ|చర్య|उपचार|इलाज|कदम)/.test(lower)) route = '/remedies';
   else if (/(report|dead|mortality|నివేదిక|సమస్య|रिपोर्ट|समस्या|मृत्यु)/.test(lower)) route = '/report';
+  else if (/(weather|climate|forecast|అంచనా|వాతావరణం|मौसम|जलवायु|पूर्वानुमान)/.test(lower)) route = '/weather';
+  else if (/(market|rate|price|investment|insight|ధర|మార్కెట్|పెట్టుబడి|సమాచారం|बाज़ार|बाजार|भाव|कीमत|निवेश|जानकारी)/.test(lower)) route = '/insights';
   else if (/(farm|trend|history|గ్రాఫ్|फार्म|रुझान|ग्राफ)/.test(lower)) route = '/farm';
 
   return { transcript, route, mortality, feeding, signs };

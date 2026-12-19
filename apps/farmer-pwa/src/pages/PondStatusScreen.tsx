@@ -27,14 +27,24 @@ import { useAppStore } from '../store/useAppStore';
 import type { PondReading, RiskLevel } from '../types/domain';
 
 export const PondStatusScreen: React.FC = () => {
-  const { language, latestReading, lastUpdatedAt, announce, deviceState } = useAppStore();
+  const { language, latestReading, lastUpdatedAt, announce, deviceState, activeDevice } = useAppStore();
   const t = TRANSLATIONS[language];
   const hasData = latestReading !== null;
+  const pondId = activeDevice?.pondId ?? DEFAULT_POND_ID;
   const dash = '--';
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null);
   const [windowHours, setWindowHours] = useState<24 | 168>(24);
   const [history, setHistory] = useState<PondReading[]>([]);
   const [now, setNow] = useState(Date.now());
+  const taskDate = new Date();
+  const taskStorageKey = `aquasentry_pond_tasks_${taskDate.getFullYear()}-${String(taskDate.getMonth() + 1).padStart(2, '0')}-${String(taskDate.getDate()).padStart(2, '0')}`;
+  const [completedTasks, setCompletedTasks] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(window.localStorage.getItem(taskStorageKey) ?? '{}') as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -44,14 +54,14 @@ export const PondStatusScreen: React.FC = () => {
   useEffect(() => {
     if (!selectedMetric) return;
     void getRepositories()
-      .ponds.getReadingHistory(DEFAULT_FARM_ID, DEFAULT_POND_ID, windowHours)
+      .ponds.getReadingHistory(DEFAULT_FARM_ID, pondId, windowHours)
       .then(setHistory);
-  }, [selectedMetric, windowHours, latestReading]);
+  }, [selectedMetric, windowHours, latestReading, pondId]);
 
   const reading: PondReading = latestReading ?? {
     id: 'init',
     farmId: DEFAULT_FARM_ID,
-    pondId: DEFAULT_POND_ID,
+    pondId,
     timestamp: new Date().toISOString(),
     temperature: 28.5,
     ph: 7.8,
@@ -159,7 +169,7 @@ export const PondStatusScreen: React.FC = () => {
     announce(hours === 24 ? t.pondStatus.trend24h : t.pondStatus.trend7d);
   };
 
-  const listenScript = !hasData
+  const readingSummary = !hasData
     ? `${banner.title}. ${banner.sub}`
     : loc(
     language,
@@ -167,9 +177,26 @@ export const PondStatusScreen: React.FC = () => {
     `${banner.title}. ${banner.sub}. ఉష్ణోగ్రత ${reading.temperature} డిగ్రీలు, pH ${reading.ph}, TDS ${reading.tds} ppm, లవణీయత ${reading.salinity} ppt.`,
     `${banner.title}. ${banner.sub}. तापमान ${reading.temperature} डिग्री सेल्सियस, pH ${reading.ph}, TDS ${reading.tds} ppm और खारापन ${reading.salinity} ppt है।`
   );
+  const primaryAction = !hasData
+    ? { id: 'connect', label: t.pondStatus.actionConnect }
+    : overall === 'healthy'
+      ? { id: 'water', label: t.pondStatus.actionWater }
+      : { id: 'review', label: t.pondStatus.actionReview };
+  const pondTasks = [
+    { id: 'feed', label: t.pondStatus.actionFeed },
+    { id: 'aeration', label: t.pondStatus.actionAeration },
+    primaryAction,
+  ];
+  const listenScript = `${readingSummary}. ${t.pondStatus.actionsTitle}. ${pondTasks.map((task) => task.label).join('. ')}`;
+  const toggleTask = (taskId: string) => {
+    const updated = { ...completedTasks, [taskId]: !completedTasks[taskId] };
+    setCompletedTasks(updated);
+    window.localStorage.setItem(taskStorageKey, JSON.stringify(updated));
+    announce(updated[taskId] ? t.pondStatus.actionDone : t.pondStatus.actionOpen);
+  };
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
+    <div className="pond-status-bg flex-1 flex flex-col justify-between pb-5">
       <div>
         <ScreenHeader title={t.pondStatus.title} rightAction="speaker" listenText={listenScript} />
 
@@ -251,6 +278,28 @@ export const PondStatusScreen: React.FC = () => {
             </div>
             <p className="text-[11.5px] text-ink-muted/80">{t.pondStatus.tapCardHint}</p>
           </div>
+
+          <section className="rounded-[22px] border border-teal-deep/10 bg-white/95 p-4 shadow-card" aria-labelledby="pond-tasks-heading">
+            <h2 id="pond-tasks-heading" className="text-[16px] font-extrabold text-ink">{t.pondStatus.actionsTitle}</h2>
+            <div className="mt-3 space-y-2">
+              {pondTasks.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={Boolean(completedTasks[task.id])}
+                  aria-label={`${task.label} — ${completedTasks[task.id] ? t.pondStatus.actionDone : t.pondStatus.actionOpen}`}
+                  onClick={() => toggleTask(task.id)}
+                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-paper px-3 py-2 text-left"
+                >
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${completedTasks[task.id] ? 'border-healthy-accent bg-healthy-accent text-white' : 'border-teal-deep/30 bg-white'}`}>
+                    {completedTasks[task.id] && <Check className="h-4 w-4" aria-hidden="true" />}
+                  </span>
+                  <span className={`text-[13px] font-semibold ${completedTasks[task.id] ? 'text-ink-muted line-through' : 'text-ink'}`}>{task.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
 

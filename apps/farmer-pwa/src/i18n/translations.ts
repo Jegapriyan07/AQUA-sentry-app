@@ -15,6 +15,8 @@ export interface Translations {
     remedies: string;
     report: string;
     farm: string;
+    insights: string;
+    weather: string;
     officer: string;
   };
   a11y: {
@@ -56,6 +58,21 @@ export interface Translations {
     waitingData: string;
     changeDevice: string;
     usbLabel: string;
+    registerNode: string;
+    registerTitle: string;
+    registerHint: string;
+    nodeName: string;
+    pondIdLabel: string;
+    pondLabelField: string;
+    createNode: string;
+    cancel: string;
+    nodeFormError: string;
+    nodeIdTaken: string;
+    nodeSaveFailed: string;
+    nodeRegistered: string;
+    nodeSelected: string;
+    connectFailed: string;
+    walkthrough: string;
   };
   common: {
     back: string;
@@ -106,6 +123,50 @@ export interface Translations {
     trend7d: string;
     safeRangeLabel: string;
     tapCardHint: string;
+    actionsTitle: string;
+    actionFeed: string;
+    actionAeration: string;
+    actionWater: string;
+    actionReview: string;
+    actionConnect: string;
+    actionDone: string;
+    actionOpen: string;
+  };
+  weather: {
+    title: string;
+    homeLabel: string;
+    openForecast: string;
+    locationDefault: string;
+    useLocation: string;
+    refresh: string;
+    loading: string;
+    unavailable: string;
+    permissionError: string;
+    current: string;
+    forecast: string;
+    today: string;
+    humidity: string;
+    rainfall: string;
+    high: string;
+    low: string;
+    climate: string;
+    hotAdvice: string;
+    rainAdvice: string;
+    stormAdvice: string;
+    clearAdvice: string;
+    conditions: {
+      clear: string;
+      mostlyClear: string;
+      partlyCloudy: string;
+      cloudy: string;
+      fog: string;
+      drizzle: string;
+      rain: string;
+      snow: string;
+      showers: string;
+      storm: string;
+      changing: string;
+    };
   };
   checkShrimp: {
     title: string;
@@ -306,6 +367,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       remedies: 'Remedy guide',
       report: 'Report issue',
       farm: 'Farm view',
+      insights: 'Farm insights',
+      weather: 'Weather outlook',
       officer: 'Officer console',
     },
     a11y: {
@@ -347,6 +410,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       waitingData: 'Waiting for data…',
       changeDevice: 'Change device',
       usbLabel: 'USB sensor node',
+      registerNode: 'Create node',
+      registerTitle: 'Register a sensor node',
+      registerHint: 'Save a pond sensor to this device. Live readings need a connected data source.',
+      nodeName: 'Node name',
+      pondIdLabel: 'Pond ID',
+      pondLabelField: 'Pond name',
+      createNode: 'Create node',
+      cancel: 'Cancel',
+      nodeFormError: 'Enter a node name, pond ID and pond name.',
+      nodeIdTaken: 'That pond ID is already registered on this device.',
+      nodeSaveFailed: 'The node could not be saved on this device.',
+      nodeRegistered: 'Node created on this device',
+      nodeSelected: 'Node selected. Waiting for live sensor readings.',
+      connectFailed: 'Could not connect to that sensor node.',
+      walkthrough: 'App walkthrough',
     },
     common: {
       back: 'Back',
@@ -398,6 +476,50 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trend7d: '7 d',
       safeRangeLabel: 'Safe range',
       tapCardHint: 'Tap any parameter card for 24h / 7d trend',
+      actionsTitle: 'Today’s pond checklist',
+      actionFeed: 'Check the feed tray and note feeding response',
+      actionAeration: 'Confirm aerators and backup power are ready',
+      actionWater: 'Check water colour and surface activity',
+      actionReview: 'Review flagged water readings and contact an aquaculture officer',
+      actionConnect: 'Connect a sensor and record today’s water readings',
+      actionDone: 'Done',
+      actionOpen: 'Mark as done',
+    },
+    weather: {
+      title: 'Weather & climate outlook',
+      homeLabel: 'Weather now',
+      openForecast: 'Tap for the 5-day outlook',
+      locationDefault: 'Bhimavaram, Andhra Pradesh',
+      useLocation: 'Use my location',
+      refresh: 'Refresh',
+      loading: 'Loading local weather…',
+      unavailable: 'Weather is unavailable. Check your connection and try again.',
+      permissionError: 'Location was not available. Showing the farm area.',
+      current: 'Current conditions',
+      forecast: '5-day forecast',
+      today: 'Today',
+      humidity: 'Humidity',
+      rainfall: 'Rain',
+      high: 'High',
+      low: 'Low',
+      climate: 'Climate-based pond guidance',
+      hotAdvice: 'Hot conditions are forecast. Check pond temperature and aeration more often.',
+      rainAdvice: 'Rain is forecast. Recheck salinity and pH after heavy rain; avoid sudden water changes.',
+      stormAdvice: 'Storm risk is forecast. Secure equipment, check backup power and follow local weather alerts.',
+      clearAdvice: 'No strong weather warning is forecast. Continue routine pond checks.',
+      conditions: {
+        clear: 'Clear',
+        mostlyClear: 'Mostly clear',
+        partlyCloudy: 'Partly cloudy',
+        cloudy: 'Cloudy',
+        fog: 'Fog',
+        drizzle: 'Drizzle',
+        rain: 'Rain',
+        snow: 'Snow',
+        showers: 'Rain showers',
+        storm: 'Thunderstorm',
+        changing: 'Changing conditions',
+      },
     },
     checkShrimp: {
       title: 'Check Shrimp Health',
@@ -602,6 +724,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       remedies: 'నివారణ మార్గం',
       report: 'సమస్య నివేదించు',
       farm: 'ఫామ్ వివరాలు',
+      insights: 'పొలం సమాచారం',
+      weather: 'వాతావరణ అంచనా',
       officer: 'అధికారి కన్సోల్',
     },
     a11y: {
@@ -643,6 +767,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       waitingData: 'డేటా కోసం వేచి ఉంది…',
       changeDevice: 'పరికరం మార్చండి',
       usbLabel: 'USB సెన్సార్ నోడ్',
+      registerNode: 'నోడ్ సృష్టించండి',
+      registerTitle: 'సెన్సార్ నోడ్ నమోదు',
+      registerHint: 'ఈ పరికరంలో చెరువు సెన్సార్‌ను సేవ్ చేయండి. లైవ్ రీడింగ్‌లకు డేటా కనెక్షన్ అవసరం.',
+      nodeName: 'నోడ్ పేరు',
+      pondIdLabel: 'చెరువు ID',
+      pondLabelField: 'చెరువు పేరు',
+      createNode: 'నోడ్ సృష్టించండి',
+      cancel: 'రద్దు చేయండి',
+      nodeFormError: 'నోడ్ పేరు, చెరువు ID, చెరువు పేరు నమోదు చేయండి.',
+      nodeIdTaken: 'ఈ చెరువు ID ఇప్పటికే ఈ పరికరంలో నమోదైంది.',
+      nodeSaveFailed: 'ఈ పరికరంలో నోడ్‌ను సేవ్ చేయలేకపోయాము.',
+      nodeRegistered: 'ఈ పరికరంలో నోడ్ సృష్టించబడింది',
+      nodeSelected: 'నోడ్ ఎంచుకున్నారు. లైవ్ సెన్సర్ రీడింగ్‌ల కోసం వేచి ఉంది.',
+      connectFailed: 'ఆ సెన్సార్ నోడ్‌కు కనెక్ట్ కాలేకపోయాము.',
+      walkthrough: 'యాప్ మార్గదర్శకం',
     },
     common: {
       back: 'వెనుకకు',
@@ -694,6 +833,50 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trend7d: '7 రో',
       safeRangeLabel: 'సురక్షిత పరిధి',
       tapCardHint: 'గ్రాఫ్ చూడటానికి ఏదైనా కార్డ్ నొక్కండి',
+      actionsTitle: 'ఈరోజు చెరువు పనుల జాబితా',
+      actionFeed: 'ఫీడ్ ట్రే, రొయ్యల తినే విధానాన్ని తనిఖీ చేయండి',
+      actionAeration: 'ఎరేటర్లు, బ్యాకప్ విద్యుత్ సిద్ధంగా ఉన్నాయో చూడండి',
+      actionWater: 'నీటి రంగు, ఉపరితల కదలికను గమనించండి',
+      actionReview: 'హెచ్చరిక రీడింగ్‌లను పరిశీలించి ఆక్వాకల్చర్ అధికారిని సంప్రదించండి',
+      actionConnect: 'సెన్సర్ కనెక్ట్ చేసి ఈరోజు నీటి రీడింగ్‌లు నమోదు చేయండి',
+      actionDone: 'పూర్తయింది',
+      actionOpen: 'పూర్తయినట్లు గుర్తించండి',
+    },
+    weather: {
+      title: 'వాతావరణం & వాతావరణ అంచనా',
+      homeLabel: 'ప్రస్తుత వాతావరణం',
+      openForecast: '5 రోజుల అంచనాకు నొక్కండి',
+      locationDefault: 'భీమవరం, ఆంధ్రప్రదేశ్',
+      useLocation: 'నా లొకేషన్ వాడండి',
+      refresh: 'రిఫ్రెష్',
+      loading: 'స్థానిక వాతావరణం లోడ్ అవుతోంది…',
+      unavailable: 'వాతావరణ సమాచారం లేదు. ఇంటర్నెట్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+      permissionError: 'లొకేషన్ అందుబాటులో లేదు. పొలం ప్రాంతాన్ని చూపిస్తున్నాం.',
+      current: 'ప్రస్తుత పరిస్థితులు',
+      forecast: '5 రోజుల అంచనా',
+      today: 'ఈ రోజు',
+      humidity: 'తేమ',
+      rainfall: 'వర్షం',
+      high: 'గరిష్ఠం',
+      low: 'కనిష్ఠం',
+      climate: 'వాతావరణం ఆధారిత చెరువు సూచన',
+      hotAdvice: 'వేడి పరిస్థితులు ఉండవచ్చు. చెరువు ఉష్ణోగ్రత, ఎరేటర్లను తరచుగా తనిఖీ చేయండి.',
+      rainAdvice: 'వర్ష సూచన ఉంది. భారీ వర్షం తర్వాత లవణీయత, pH తనిఖీ చేయండి; నీటిని ఒక్కసారిగా మార్చవద్దు.',
+      stormAdvice: 'తుఫాను అవకాశం ఉంది. పరికరాలను భద్రపరచండి, బ్యాకప్ విద్యుత్ తనిఖీ చేసి స్థానిక హెచ్చరికలు పాటించండి.',
+      clearAdvice: 'పెద్ద వాతావరణ హెచ్చరిక లేదు. సాధారణ చెరువు తనిఖీలు కొనసాగించండి.',
+      conditions: {
+        clear: 'ఆకాశం నిర్మలం',
+        mostlyClear: 'దాదాపు నిర్మలం',
+        partlyCloudy: 'కొన్ని మేఘాలు',
+        cloudy: 'మేఘావృతం',
+        fog: 'పొగమంచు',
+        drizzle: 'చిరుజల్లు',
+        rain: 'వర్షం',
+        snow: 'మంచు',
+        showers: 'వర్షపు జల్లులు',
+        storm: 'ఉరుములతో కూడిన వర్షం',
+        changing: 'మారుతున్న వాతావరణం',
+      },
     },
     checkShrimp: {
       title: 'రొయ్య ఆరోగ్య పరీక్ష',
@@ -898,6 +1081,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       remedies: 'उपचार मार्गदर्शिका',
       report: 'समस्या दर्ज करें',
       farm: 'फार्म दृश्य',
+      insights: 'खेत की जानकारी',
+      weather: 'मौसम का पूर्वानुमान',
       officer: 'अधिकारी कंसोल',
     },
     a11y: {
@@ -939,6 +1124,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       waitingData: 'डेटा की प्रतीक्षा…',
       changeDevice: 'डिवाइस बदलें',
       usbLabel: 'USB सेंसर नोड',
+      registerNode: 'नोड बनाएँ',
+      registerTitle: 'सेंसर नोड दर्ज करें',
+      registerHint: 'इस डिवाइस पर तालाब सेंसर सहेजें। लाइव रीडिंग के लिए डेटा कनेक्शन ज़रूरी है।',
+      nodeName: 'नोड का नाम',
+      pondIdLabel: 'तालाब ID',
+      pondLabelField: 'तालाब का नाम',
+      createNode: 'नोड बनाएँ',
+      cancel: 'रद्द करें',
+      nodeFormError: 'नोड का नाम, तालाब ID और तालाब का नाम भरें।',
+      nodeIdTaken: 'यह तालाब ID इस डिवाइस पर पहले से दर्ज है।',
+      nodeSaveFailed: 'नोड इस डिवाइस पर सहेजा नहीं जा सका।',
+      nodeRegistered: 'इस डिवाइस पर नोड बनाया गया',
+      nodeSelected: 'नोड चुना गया। लाइव सेंसर रीडिंग की प्रतीक्षा है।',
+      connectFailed: 'उस सेंसर नोड से कनेक्ट नहीं हो सका।',
+      walkthrough: 'ऐप परिचय',
     },
     common: {
       back: 'वापस',
@@ -990,6 +1190,50 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trend7d: '7 दिन',
       safeRangeLabel: 'सुरक्षित सीमा',
       tapCardHint: 'ग्राफ़ देखने के लिए किसी भी कार्ड को दबाएँ',
+      actionsTitle: 'आज के तालाब के काम',
+      actionFeed: 'फ़ीड ट्रे जाँचें और खाने की प्रतिक्रिया लिखें',
+      actionAeration: 'एरेटर और बैकअप बिजली की तैयारी जाँचें',
+      actionWater: 'पानी का रंग और सतह की गतिविधि जाँचें',
+      actionReview: 'चेतावनी वाले मान देखें और जलीय-कृषि अधिकारी से संपर्क करें',
+      actionConnect: 'सेंसर जोड़ें और आज की पानी की रीडिंग दर्ज करें',
+      actionDone: 'पूरा हुआ',
+      actionOpen: 'पूरा चिह्नित करें',
+    },
+    weather: {
+      title: 'मौसम और जलवायु पूर्वानुमान',
+      homeLabel: 'अभी का मौसम',
+      openForecast: '5-दिन का पूर्वानुमान देखें',
+      locationDefault: 'भीमावरम, आंध्र प्रदेश',
+      useLocation: 'मेरी लोकेशन इस्तेमाल करें',
+      refresh: 'रीफ़्रेश करें',
+      loading: 'स्थानीय मौसम लोड हो रहा है…',
+      unavailable: 'मौसम उपलब्ध नहीं है। इंटरनेट जाँचकर फिर कोशिश करें।',
+      permissionError: 'लोकेशन उपलब्ध नहीं है। खेत का क्षेत्र दिखा रहे हैं।',
+      current: 'अभी की स्थिति',
+      forecast: '5-दिन का पूर्वानुमान',
+      today: 'आज',
+      humidity: 'नमी',
+      rainfall: 'बारिश',
+      high: 'अधिकतम',
+      low: 'न्यूनतम',
+      climate: 'मौसम के अनुसार तालाब सलाह',
+      hotAdvice: 'गर्मी की संभावना है। तालाब का तापमान और वातन अधिक बार जाँचें।',
+      rainAdvice: 'बारिश की संभावना है। तेज़ बारिश के बाद लवणता और pH जाँचें; पानी में अचानक बदलाव न करें।',
+      stormAdvice: 'तूफ़ान की संभावना है। उपकरण सुरक्षित रखें, बैकअप बिजली जाँचें और स्थानीय चेतावनी मानें।',
+      clearAdvice: 'कोई बड़ा मौसम जोखिम नहीं दिख रहा। नियमित तालाब जाँच जारी रखें।',
+      conditions: {
+        clear: 'साफ़',
+        mostlyClear: 'अधिकतर साफ़',
+        partlyCloudy: 'आंशिक बादल',
+        cloudy: 'बादल',
+        fog: 'कोहरा',
+        drizzle: 'बूंदाबांदी',
+        rain: 'बारिश',
+        snow: 'बर्फ़',
+        showers: 'बारिश की बौछार',
+        storm: 'आंधी-तूफ़ान',
+        changing: 'बदलता मौसम',
+      },
     },
     checkShrimp: {
       title: 'झींगा स्वास्थ्य जाँच',

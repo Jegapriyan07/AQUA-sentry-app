@@ -1,9 +1,9 @@
 import type { Language } from '../types/domain';
 
 export const LANGUAGES: Array<{ code: Language; label: string; speech: string }> = [
+  { code: 'te', label: 'తెలుగు', speech: 'te-IN' },
   { code: 'en', label: 'English', speech: 'en-IN' },
   { code: 'hi', label: 'हिन्दी', speech: 'hi-IN' },
-  { code: 'te', label: 'తెలుగు', speech: 'te-IN' },
 ];
 
 export function speechLocale(lang: Language): string {

@@ -4,7 +4,9 @@ import { createMockRepositories } from '../repositories/mockRepository';
 import { RuleBasedHealthClassifier } from '../services/classifier';
 import { parseVoiceInput } from '../services/speech';
 import { parseSensorLine } from '../services/serialDevice';
+import { getWeatherCondition, getWeatherTheme, type LocalWeather } from '../services/weather';
 import { TRANSLATIONS } from '../i18n/translations';
+import { useAppStore } from '../store/useAppStore';
 import type { PondReading } from '../types/domain';
 
 describe('AquaSentry Phase A domain logic', () => {
@@ -74,7 +76,58 @@ describe('AquaSentry Phase A domain logic', () => {
   it('routes Hindi voice commands and ships complete Hindi strings', () => {
     expect(parseVoiceInput('तालाब की स्थिति').route).toBe('/pond');
     expect(parseVoiceInput('झींगा जाँच').route).toBe('/check');
+    expect(parseVoiceInput('farm investments').route).toBe('/insights');
+    expect(parseVoiceInput('weather forecast').route).toBe('/weather');
+    expect(parseVoiceInput('मौसम पूर्वानुमान').route).toBe('/weather');
+    expect(parseVoiceInput('निवेश').route).toBe('/insights');
+    expect(parseVoiceInput('మంచి వాతావరణం').route).toBe('/weather');
+    expect(parseVoiceInput('మార్కెట్ ధర').route).toBe('/insights');
     expect(Object.keys(TRANSLATIONS.hi.nav)).toEqual(Object.keys(TRANSLATIONS.en.nav));
+  });
+
+  it('maps current and forecast weather to the expected accessible themes', () => {
+    const sample: LocalWeather = {
+      current: { temperature_2m: 28, relative_humidity_2m: 70, precipitation: 0, weather_code: 0 },
+      daily: {
+        time: ['2026-06-10'],
+        temperature_2m_max: [30],
+        temperature_2m_min: [22],
+        precipitation_sum: [0],
+        precipitation_probability_max: [0],
+        weather_code: [0],
+      },
+    };
+    expect(getWeatherCondition(95)).toBe('storm');
+    expect(getWeatherTheme(sample)).toBe('sunny');
+    expect(getWeatherTheme({
+      ...sample,
+      current: { ...sample.current, weather_code: 61 },
+    })).toBe('rainy');
+    expect(getWeatherTheme({
+      ...sample,
+      daily: { ...sample.daily, precipitation_probability_max: [80] },
+    })).toBe('cloudy');
+  });
+
+  it('registers custom pond nodes locally and rejects duplicate pond IDs', () => {
+    const pondId = `test-pond-${Date.now()}`;
+    const initialDevices = useAppStore.getState().devices;
+    const node = useAppStore.getState().registerNode({
+      name: 'Test sensor',
+      pondId,
+      pondLabel: 'Test pond',
+    });
+
+    expect(node.id).toBe(`custom-${pondId}`);
+    expect(useAppStore.getState().devices).toContainEqual(node);
+    expect(() => useAppStore.getState().registerNode({
+      name: 'Duplicate sensor',
+      pondId,
+      pondLabel: 'Duplicate pond',
+    })).toThrow('node-id-taken');
+
+    window.localStorage.removeItem('aquasentry_registered_nodes');
+    useAppStore.setState({ devices: initialDevices });
   });
 
   it('streams live readings from the selected device without an explicit simulate toggle', async () => {

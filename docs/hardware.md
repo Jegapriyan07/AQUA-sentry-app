@@ -36,3 +36,8 @@ Connect USB at `115200 baud` and send newline-terminated commands:
 
 ## 4. Offline Outage Resilience
 If Wi-Fi drops, readings are stored in a **120-entry circular ring buffer** (2 hours at 60 s intervals) with NTP-synced UTC timestamps and automatically flushed when Wi-Fi reconnects.
+
+## 5. Optional MQTT WebSocket Feed
+The farmer PWA can subscribe to an MQTT broker over secure WebSockets (`wss://`). Set `VITE_MQTT_WS_URL` and `VITE_MQTT_TOPIC` in the PWA's local environment. The default topic is `aquasentry/pond/+/reading`. Messages must contain JSON fields `temperature`, `ph`, `tds` and `salinity`, or use the existing serial sample line format. The PWA subscribes read-only and closes the connection when the insights screen is left. The device picker can save a node profile in the current browser; it does not provision an ESP32 or create a backend record by itself.
+
+The current ESP32 firmware posts readings through HTTPS to Firebase; it does not publish MQTT. MQTT therefore requires a separately configured broker bridge/publisher. Restrict broker ACLs to read-only access for the intended topic. Do not put reusable broker credentials in frontend `VITE_` variables because those values are public in the built app.

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   Camera,
+  CloudSun,
   ClipboardPlus,
   Droplets,
   Leaf,
@@ -13,9 +14,11 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AquaSentryWordmark } from '../components/BrandMark';
+import { HomeWeatherCard } from '../components/HomeWeatherCard';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useRegisterListen } from '../components/IdleListenNudge';
 import { TRANSLATIONS } from '../i18n/translations';
+import { loc } from '../i18n/localize';
 import { isSpeechRecognitionSupported, startVoiceRecognition } from '../services/speech';
 import { useAppStore } from '../store/useAppStore';
 
@@ -51,10 +54,13 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 flex flex-col justify-between home-bg overflow-hidden">
+    <div className="relative flex-1 flex flex-col justify-between home-bg">
       {/* Top Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-2">
-        <AquaSentryWordmark />
+        <div className="flex min-w-0 items-center gap-1.5">
+          <AquaSentryWordmark />
+          <LanguagePicker compact />
+        </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -112,6 +118,8 @@ export const HomeScreen: React.FC = () => {
             </p>
           </div>
         </button>
+
+        <HomeWeatherCard />
 
         {/* 2x2 Core Action Grid matching Reference */}
         <div className="grid grid-cols-2 gap-3.5">
@@ -187,30 +195,17 @@ export const HomeScreen: React.FC = () => {
             <span className="truncate">{t.home.tiles.farmTrends}</span>
           </button>
         </div>
-      </div>
 
-      {/* Bottom Pond Silhouette Wave + Language Selector Pill */}
-      <div className="relative pt-5 pb-5 flex items-center justify-center">
-        <svg
-          viewBox="0 0 390 90"
-          className="absolute inset-x-0 bottom-0 w-full h-24 pointer-events-none"
-          preserveAspectRatio="none"
-          aria-hidden="true"
+        <button
+          type="button"
+          onClick={() => navigate('/insights')}
+          className="min-h-[54px] rounded-2xl bg-white/95 border border-teal-action/20 px-4 py-3 flex items-center justify-center gap-2 text-[14px] font-bold text-teal-deep shadow-sm active:scale-[0.98] transition"
         >
-          <path
-            d="M0 40 Q95 16 195 40 T390 36 L390 90 L0 90 Z"
-            fill="#bfe3ec"
-            opacity="0.55"
-          />
-          <path
-            d="M0 54 Q110 34 220 56 T390 48 L390 90 L0 90 Z"
-            fill="#8ac9d6"
-            opacity="0.45"
-          />
-        </svg>
-
-        <LanguagePicker className="relative z-10" />
+          <CloudSun className="w-5 h-5 text-teal-action shrink-0" />
+          <span>{loc(language, 'Farm investments & market prices', 'వ్యవసాయ పెట్టుబడులు & మార్కెట్ ధరలు', 'फार्म निवेश और बाज़ार भाव')}</span>
+        </button>
       </div>
+
     </div>
   );
 };

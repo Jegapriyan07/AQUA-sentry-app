@@ -35,6 +35,9 @@
   --as-canvas-a: #e3f3ea;
   --as-canvas-b: #f3faf6;
   --as-canvas-c: #d5ece2;
+  --as-weather-top: #f8fcf9;
+  --as-weather-mid: #f2faf5;
+  --as-weather-bottom: #d9efe2;
 }
 
 :root[data-bg='aqua'] {
@@ -65,6 +68,30 @@
   --as-canvas-a: #f1f4f5;
   --as-canvas-b: #fbfcfc;
   --as-canvas-c: #e8eded;
+}
+
+:root[data-weather='sunny'] {
+  --as-weather-top: #fff7dd;
+  --as-weather-mid: #fbfaf1;
+  --as-weather-bottom: #e0efe0;
+}
+
+:root[data-weather='cloudy'] {
+  --as-weather-top: #edf2f5;
+  --as-weather-mid: #eef4f5;
+  --as-weather-bottom: #d8e4e9;
+}
+
+:root[data-weather='rainy'] {
+  --as-weather-top: #e2edf4;
+  --as-weather-mid: #e5eef3;
+  --as-weather-bottom: #cbdce7;
+}
+
+:root[data-weather='storm'] {
+  --as-weather-top: #d4dfeb;
+  --as-weather-mid: #d8e2eb;
+  --as-weather-bottom: #b9c9d8;
 }
 
 :root[data-contrast='high'] {
@@ -102,21 +129,110 @@
 }
 
 .app-canvas {
-  background: linear-gradient(
-    135deg,
-    var(--as-canvas-a) 0%,
-    var(--as-canvas-b) 50%,
-    var(--as-canvas-c) 100%
-  );
+  background-color: var(--as-canvas);
+  background-image:
+    url('/brand/aquaculture-landscape.svg'),
+    linear-gradient(135deg, var(--as-canvas-a) 0%, var(--as-canvas-b) 50%, var(--as-canvas-c) 100%);
+  background-position: center bottom, center;
+  background-size: min(100%, 1100px) 55vh, 100% 100%;
+  background-repeat: no-repeat;
 }
 
 .home-bg {
-  background: linear-gradient(
-    180deg,
-    var(--as-paper-hi) 0%,
-    var(--as-paper) 45%,
-    var(--as-paper-deep) 100%
-  );
+  background: transparent;
+}
+
+.app-screen-background,
+.home-screen-background {
+  background-color: var(--as-paper);
+  background-image: url('/brand/farmer-home-background.png');
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.phone-scroll.app-screen-background > * {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+.phone-scroll.app-screen-background {
+  position: relative;
+  isolation: isolate;
+}
+
+.phone-scroll.app-screen-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.phone-scroll.app-screen-background > * {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-weather='sunny'] .phone-scroll.app-screen-background::before {
+  opacity: 1;
+  background: radial-gradient(circle at 88% 5%, rgba(247, 198, 83, 0.24), transparent 30%);
+}
+
+:root[data-weather='cloudy'] .phone-scroll.app-screen-background::before {
+  opacity: 1;
+  background: rgba(125, 149, 163, 0.1);
+}
+
+:root[data-weather='rainy'] .phone-scroll.app-screen-background::before {
+  opacity: 1;
+  background:
+    repeating-linear-gradient(108deg, transparent 0 19px, rgba(54, 105, 143, 0.13) 20px 21px, transparent 22px 39px),
+    rgba(75, 120, 151, 0.08);
+  background-size: 150px 180px, 100% 100%;
+  animation: weather-rain 1.8s linear infinite;
+}
+
+:root[data-weather='storm'] .phone-scroll.app-screen-background::before {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 25% 7%, rgba(71, 91, 115, 0.2), transparent 38%),
+    radial-gradient(ellipse at 82% 9%, rgba(71, 91, 115, 0.17), transparent 34%),
+    rgba(55, 75, 97, 0.08);
+}
+
+.farm-insights-bg {
+  background-color: var(--as-paper);
+  background-image:
+    url('/brand/aquaculture-landscape.svg'),
+    radial-gradient(ellipse at 10% 12%, rgba(3, 141, 147, 0.08), transparent 38%),
+    linear-gradient(180deg, var(--as-paper-hi), var(--as-paper) 55%, var(--as-paper-deep));
+  background-position: center bottom, center, center;
+  background-size: 100% 42%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.weather-responsive-bg {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--as-paper);
+  background-image: linear-gradient(180deg, var(--as-weather-top), var(--as-weather-mid) 52%, var(--as-weather-bottom));
+}
+
+@keyframes weather-rain {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: -22px 180px, 0 0; }
+}
+
+.pond-status-bg {
+  background-color: var(--as-paper);
+  background-image:
+    url('/brand/aquaculture-landscape.svg'),
+    linear-gradient(180deg, var(--as-paper-hi), var(--as-paper) 52%, var(--as-paper-deep));
+  background-position: center bottom, center;
+  background-size: 100% 40%, 100% 100%;
+  background-repeat: no-repeat;
 }
 
 * {

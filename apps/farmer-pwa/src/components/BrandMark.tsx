@@ -86,7 +86,11 @@ export const AquaSentryWordmark: React.FC<{ compact?: boolean }> = ({ compact })
   const t = TRANSLATIONS[language];
   return (
     <div className="flex items-center gap-2">
-      <AquaSentryIconSvg className={compact ? 'w-8 h-8' : 'w-10 h-10'} />
+      <img
+        src="/brand/farmer-aquaculture-logo.png"
+        alt="AquaSentry shrimp and fish logo"
+        className={`${compact ? 'w-8 h-8' : 'w-10 h-10'} rounded-full object-contain`}
+      />
       <span className="font-extrabold tracking-tight text-lg leading-none">
         {language === 'en' ? (
           <>
