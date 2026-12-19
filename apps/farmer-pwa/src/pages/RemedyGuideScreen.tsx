@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Leaf } from 'lucide-react';
 import { ListenPill, ScreenHeader } from '../components/ScreenHeader';
+import { loc } from '../i18n/localize';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
@@ -73,11 +74,11 @@ export const RemedyGuideScreen: React.FC = () => {
   };
 
   const listenScript = items
-    .map((item, idx) => `${idx + 1}. ${language === 'te' ? item.titleTe : item.titleEn}.`)
+    .map((item, idx) => `${idx + 1}. ${loc(language, item.titleEn, item.titleTe, item.titleHi)}.`)
     .join(' ');
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-[#f8fdfe] pb-5">
+    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
       <div>
         <ScreenHeader
           title={t.remedyGuide.title}
@@ -113,10 +114,10 @@ export const RemedyGuideScreen: React.FC = () => {
                 <RemedyArtwork kind={item.imageKind} />
                 <div className="flex-1 min-w-0">
                   <div className="text-[15.5px] font-extrabold text-ink leading-snug">
-                    {language === 'te' ? item.titleTe : item.titleEn}
+                    {loc(language, item.titleEn, item.titleTe, item.titleHi)}
                   </div>
                   <div className="text-[11.5px] font-medium text-ink-muted leading-snug mt-0.5 line-clamp-2">
-                    {language === 'te' ? item.subtitleTe : item.subtitleEn}
+                    {loc(language, item.subtitleEn, item.subtitleTe, item.subtitleHi)}
                   </div>
                 </div>
                 <span

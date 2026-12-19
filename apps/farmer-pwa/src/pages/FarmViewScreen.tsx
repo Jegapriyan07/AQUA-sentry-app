@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, Clock, Mic } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Camera, CheckCircle2, Clock, MapPin, Mic, Radar } from 'lucide-react';
 import {
   CartesianGrid,
   Line,
@@ -10,25 +11,60 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { FarmMap } from '../components/FarmMap';
 import { ListenPill, ScreenHeader } from '../components/ScreenHeader';
-import { DEFAULT_FARM_ID, DEFAULT_POND_ID, SAFE_RANGES } from '../config/constants';
+import { DEFAULT_FARM_CENTER, DEFAULT_FARM_ID, DEFAULT_POND_ID, SAFE_RANGES } from '../config/constants';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
-import type { FarmerReport, PondReading } from '../types/domain';
+import type {
+  EvaluationMetrics,
+  Farm,
+  FarmerReport,
+  OutbreakCluster,
+  PondReading,
+} from '../types/domain';
 
 export const FarmViewScreen: React.FC = () => {
   const { language, latestReading } = useAppStore();
   const t = TRANSLATIONS[language];
+  const navState = useLocation().state as { newReportId?: string } | null;
+  const newReportId = navState?.newReportId;
   const [windowHours, setWindowHours] = useState<24 | 168>(24);
   const [history, setHistory] = useState<PondReading[]>([]);
   const [reports, setReports] = useState<FarmerReport[]>([]);
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [flagged, setFlagged] = useState<OutbreakCluster[]>([]);
+  const [metrics, setMetrics] = useState<EvaluationMetrics | null>(null);
+  const [running, setRunning] = useState(false);
 
   useEffect(() => {
     const repos = getRepositories();
     void repos.ponds.getReadingHistory(DEFAULT_FARM_ID, DEFAULT_POND_ID, windowHours).then(setHistory);
     void repos.reports.listReports(DEFAULT_FARM_ID).then(setReports);
   }, [windowHours, latestReading]);
+
+  useEffect(() => {
+    void getRepositories().alerts.getAllFarms().then(setFarms);
+  }, []);
+
+  const home = farms.find((f) => f.id === DEFAULT_FARM_ID)?.location ?? DEFAULT_FARM_CENTER;
+  const mapReports = reports.slice(0, 6);
+
+  const runEvaluation = async () => {
+    setRunning(true);
+    try {
+      const repos = getRepositories();
+      const [result, clusters] = await Promise.all([
+        repos.clusters.runEvaluation(false),
+        repos.clusters.getClusters(14),
+      ]);
+      setMetrics(result);
+      setFlagged(clusters);
+    } finally {
+      setRunning(false);
+    }
+  };
 
   const chartData = history.map((h) => ({
     label:
@@ -41,7 +77,7 @@ export const FarmViewScreen: React.FC = () => {
   }));
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-[#f8fdfe] pb-5">
+    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
       <div>
         <ScreenHeader
           title={t.farmView.title}
@@ -50,6 +86,61 @@ export const FarmViewScreen: React.FC = () => {
         />
 
         <div className="px-4 space-y-4">
+          {newReportId && (
+            <div className="rounded-2xl bg-healthy-bg text-healthy-text px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-bold">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {t.farmView.savedBanner}
+            </div>
+          )}
+
+          {/* Farm map with report locations and flagged outbreak clusters */}
+          <div className="bg-white rounded-[22px] p-3 shadow-card border border-teal-deep/5 space-y-2.5">
+            <div className="flex items-center gap-2 px-1 text-[15px] font-extrabold text-ink">
+              <MapPin className="w-4 h-4 text-teal-action" />
+              {t.farmView.mapTitle}
+            </div>
+            <div className="relative h-52 rounded-2xl overflow-hidden border border-teal-deep/10 bg-[#d8e8dc]">
+              <FarmMap
+                language={language}
+                labels={t.farmView}
+                home={home}
+                farms={farms}
+                reports={mapReports}
+                highlightReportId={newReportId}
+                flaggedClusters={flagged}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void runEvaluation()}
+              disabled={running}
+              className="w-full min-h-[46px] rounded-full bg-teal-deep text-white px-4 py-2.5 flex items-center justify-center gap-2 text-[14px] font-bold disabled:opacity-70"
+            >
+              <Radar className={`w-4 h-4 ${running ? 'animate-spin' : ''}`} />
+              {running ? t.farmView.runningEvaluation : t.farmView.runEvaluation}
+            </button>
+            {metrics && (
+              <div className="flex flex-wrap gap-1.5">
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11.5px] font-extrabold ${
+                    flagged.length > 0 ? 'bg-risk-bg text-risk-text' : 'bg-healthy-bg text-healthy-text'
+                  }`}
+                >
+                  {flagged.length > 0
+                    ? `${t.farmView.flaggedCluster}: ${flagged
+                        .map((c) => `${c.id} · ${c.contributingFarmIds.length} ${t.farmView.farmsAffected}`)
+                        .join(', ')}`
+                    : t.farmView.noFlagged}
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-aqua-tint text-teal-deep text-[11.5px] font-bold">
+                  {t.farmView.detection} {(metrics.detectionRate * 100).toFixed(0)}%
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-aqua-tint text-teal-deep text-[11.5px] font-bold">
+                  {t.farmView.falseAlarms} {(metrics.falseAlarmRate * 100).toFixed(0)}%
+                </span>
+              </div>
+            )}
+          </div>
           {/* Sensor Trends Card */}
           <div className="bg-white rounded-[22px] p-4 shadow-card border border-teal-deep/5 space-y-3">
             <div className="flex items-center justify-between">
@@ -134,7 +225,9 @@ export const FarmViewScreen: React.FC = () => {
               reports.slice(0, 6).map((rep) => (
                 <div
                   key={rep.id}
-                  className="bg-white rounded-[20px] p-3.5 shadow-card border border-teal-deep/5 space-y-2"
+                  className={`bg-white rounded-[20px] p-3.5 shadow-card border space-y-2 ${
+                    rep.id === newReportId ? 'border-teal-action ring-2 ring-teal-action/30' : 'border-teal-deep/5'
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-ink-muted">
@@ -179,6 +272,10 @@ export const FarmViewScreen: React.FC = () => {
                   {rep.voiceTranscript && (
                     <p className="text-xs text-ink-muted italic">“{rep.voiceTranscript}”</p>
                   )}
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-ink-muted">
+                    <MapPin className="w-3 h-3 text-healthy-accent" />
+                    {t.farmView.location}: {rep.location.lat.toFixed(4)}, {rep.location.lng.toFixed(4)}
+                  </div>
                 </div>
               ))
             )}

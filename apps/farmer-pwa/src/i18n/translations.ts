@@ -3,11 +3,56 @@ import type { Language } from '../types/domain';
 export interface Translations {
   appName: string;
   tagline: string;
-  simulatedBadge: string;
-  demoFastMode: string;
   injectAnomaly: string;
   offlineBanner: string;
   onlineSyncedBanner: string;
+  nav: {
+    home: string;
+    pond: string;
+    check: string;
+    result: string;
+    alerts: string;
+    remedies: string;
+    report: string;
+    farm: string;
+    officer: string;
+  };
+  a11y: {
+    button: string;
+    title: string;
+    textSize: string;
+    sizeNormal: string;
+    sizeLarge: string;
+    sizeXLarge: string;
+    contrast: string;
+    contrastNormal: string;
+    contrastHigh: string;
+    background: string;
+    bgMint: string;
+    bgAqua: string;
+    bgSand: string;
+    bgPaper: string;
+    voice: string;
+    voiceHint: string;
+    on: string;
+    off: string;
+    language: string;
+    reset: string;
+    done: string;
+    voiceEnabledSpeech: string;
+  };
+  device: {
+    live: string;
+    connecting: string;
+    selectTitle: string;
+    selectHint: string;
+    usbConnect: string;
+    usbUnsupported: string;
+    usbFailed: string;
+    connectedToast: string;
+    changeDevice: string;
+    usbLabel: string;
+  };
   common: {
     back: string;
     listen: string;
@@ -22,6 +67,7 @@ export interface Translations {
     simulated: string;
     farmerMode: string;
     officerConsole: string;
+    idleHint: string;
   };
   home: {
     tapAndSpeak: string;
@@ -145,6 +191,18 @@ export interface Translations {
     queuedChip: string;
     syncedChip: string;
     listenScript: string;
+    savedBanner: string;
+    mapTitle: string;
+    yourFarm: string;
+    reportHere: string;
+    runEvaluation: string;
+    runningEvaluation: string;
+    flaggedCluster: string;
+    farmsAffected: string;
+    noFlagged: string;
+    detection: string;
+    falseAlarms: string;
+    location: string;
   };
   officer: {
     title: string;
@@ -154,6 +212,7 @@ export interface Translations {
       alerts: string;
       eval: string;
       gap: string;
+      farms: string;
     };
     daySliderLabel: string;
     playTimeline: string;
@@ -178,6 +237,52 @@ export interface Translations {
     gapExplanation: string;
     falseAlertsInGap: string;
     listenScript: string;
+    region: string;
+    farmerApp: string;
+    kpiClusters: string;
+    kpiFlaggedFarms: string;
+    kpiReporting: string;
+    kpiDetection: string;
+    farmsUnit: string;
+    mapTitle: string;
+    legendHealthy: string;
+    legendWatch: string;
+    legendHigh: string;
+    legendSilent: string;
+    alertsTitle: string;
+    noClusters: string;
+    severityHigh: string;
+    severityWatch: string;
+    confidenceHigh: string;
+    confidenceMedium: string;
+    confidenceGap: string;
+    signalMortality: string;
+    signalFeeding: string;
+    signalPh: string;
+    signalTemperature: string;
+    showOnMap: string;
+    methodTitle: string;
+    methodBody: string;
+    paramsLabel: string;
+    confusionTitle: string;
+    allTargetsMet: string;
+    targetsMissed: string;
+    datasetNote: string;
+    runGapTest: string;
+    runningGapTest: string;
+    gapResultTitle: string;
+    gapObserved: string;
+    gapExpected: string;
+    gapLate: string;
+    gapScenario: string;
+    colFarm: string;
+    colStatus: string;
+    colSignals: string;
+    colLastReport: string;
+    statusReporting: string;
+    statusSilent: string;
+    statusFlagged: string;
+    noReportYet: string;
   };
 }
 
@@ -185,11 +290,56 @@ export const TRANSLATIONS: Record<Language, Translations> = {
   en: {
     appName: 'AquaSentry',
     tagline: 'AI-Powered Shrimp Health Assistant',
-    simulatedBadge: 'Simulated',
-    demoFastMode: 'Demo 2s',
-    injectAnomaly: 'Inject Anomaly',
+    injectAnomaly: 'Test Alert',
     offlineBanner: 'Offline mode — reports saved locally & sync automatically',
     onlineSyncedBanner: 'Online — all queued reports synced',
+    nav: {
+      home: 'Home',
+      pond: 'Pond status',
+      check: 'Check shrimp',
+      result: 'Health result',
+      alerts: 'Nearby alerts',
+      remedies: 'Remedy guide',
+      report: 'Report issue',
+      farm: 'Farm view',
+      officer: 'Officer console',
+    },
+    a11y: {
+      button: 'Accessibility',
+      title: 'Accessibility settings',
+      textSize: 'Text size',
+      sizeNormal: 'Normal',
+      sizeLarge: 'Large',
+      sizeXLarge: 'Extra large',
+      contrast: 'Contrast',
+      contrastNormal: 'Standard',
+      contrastHigh: 'High contrast',
+      background: 'Background colour',
+      bgMint: 'Mint',
+      bgAqua: 'Aqua',
+      bgSand: 'Sand',
+      bgPaper: 'White',
+      voice: 'Voice announcements',
+      voiceHint: 'Speaks the name of every screen and tab you open',
+      on: 'On',
+      off: 'Off',
+      language: 'Language',
+      reset: 'Reset',
+      done: 'Done',
+      voiceEnabledSpeech: 'Voice announcements are on',
+    },
+    device: {
+      live: 'Live',
+      connecting: 'Connecting…',
+      selectTitle: 'Select sensor device',
+      selectHint: 'Choose the node that reads this pond. Readings stream in live.',
+      usbConnect: 'Connect USB sensor',
+      usbUnsupported: 'USB sensors need Chrome or Edge',
+      usbFailed: 'Could not open the USB sensor',
+      connectedToast: 'Connected',
+      changeDevice: 'Change device',
+      usbLabel: 'USB sensor node',
+    },
     common: {
       back: 'Back',
       listen: 'Listen',
@@ -204,6 +354,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       simulated: 'Simulated',
       farmerMode: 'Farmer App',
       officerConsole: 'Officer Console',
+      idleHint: 'Not sure what to do? Tap Listen and I will read this screen aloud.',
     },
     home: {
       tapAndSpeak: 'Tap & Speak',
@@ -290,7 +441,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     report: {
       title: 'Report Pond Issue',
-      voiceFillBtn: 'Speak in Telugu / English to Fill',
+      voiceFillBtn: 'Speak to Fill the Form',
       voiceFillListening: 'Listening… describe mortality, feed, or signs',
       voiceFillHint: 'Or tap icons below manually',
       mortalityLabel: 'Shrimp Mortality',
@@ -329,7 +480,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noReports: 'No reports submitted yet.',
       queuedChip: 'Queued Offline',
       syncedChip: 'Synced',
-      listenScript: 'Viewing your pond sensor trends and recent farmer reports.',
+      listenScript:
+        'Viewing your farm map, pond sensor trends and recent farmer reports. Tap Run evaluation to flag outbreak clusters on the map.',
+      savedBanner: 'Report saved with your farm location',
+      mapTitle: 'Farm Map',
+      yourFarm: 'Your farm',
+      reportHere: 'Report location',
+      runEvaluation: 'Run evaluation',
+      runningEvaluation: 'Running…',
+      flaggedCluster: 'Flagged cluster',
+      farmsAffected: 'farms affected',
+      noFlagged: 'No outbreak cluster flagged',
+      detection: 'Detection',
+      falseAlarms: 'False alarms',
+      location: 'Location',
     },
     officer: {
       title: 'R2 Officer Console',
@@ -339,6 +503,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         alerts: 'Alerts',
         eval: 'Evaluation',
         gap: 'Gap Test',
+        farms: 'Farms',
       },
       daySliderLabel: 'Timeline Day',
       playTimeline: 'Play',
@@ -365,16 +530,108 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       falseAlertsInGap: 'False outbreak alerts during gap',
       listenScript:
         'Officer console showing regional shrimp farm clusters, contributing multi-farm signals, and ST-DBSCAN evaluation metrics.',
+      region: 'West Godavari, Andhra Pradesh',
+      farmerApp: 'Farmer app',
+      kpiClusters: 'Active clusters',
+      kpiFlaggedFarms: 'Farms with abnormal signals',
+      kpiReporting: 'Farms reporting',
+      kpiDetection: 'Detection rate',
+      farmsUnit: 'farms',
+      mapTitle: 'Outbreak map',
+      legendHealthy: 'Normal',
+      legendWatch: 'Watch',
+      legendHigh: 'In outbreak cluster',
+      legendSilent: 'No recent report',
+      alertsTitle: 'Outbreak alerts',
+      noClusters: 'No clusters flagged on this day. Move the timeline to D10–D14.',
+      severityHigh: 'High',
+      severityWatch: 'Watch',
+      confidenceHigh: 'High confidence',
+      confidenceMedium: 'Medium confidence',
+      confidenceGap: 'Reduced confidence — reporting gap',
+      signalMortality: 'Mortality rising',
+      signalFeeding: 'Feeding drop',
+      signalPh: 'pH drift',
+      signalTemperature: 'Temperature anomaly',
+      showOnMap: 'Show on map',
+      methodTitle: 'How detection works',
+      methodBody:
+        'ST-DBSCAN groups abnormal farm reports that are close in space (haversine km) and in time (hours). A cluster needs at least 3 distinct farms and a mortality signal. Missing reports are never counted as evidence.',
+      paramsLabel: 'Parameters',
+      confusionTitle: 'Confusion matrix',
+      allTargetsMet: 'All targets met: ≥ 85% detection, ≤ 10% false alarms',
+      targetsMissed: 'One or more targets missed',
+      datasetNote: 'Simulated dataset: 40 farms, 14 days, injected outbreaks vs. clean controls',
+      runGapTest: 'Run gap evaluation',
+      runningGapTest: 'Replaying with missing and late reports…',
+      gapResultTitle: 'Result with missing & late reports',
+      gapObserved: 'Observed reporting',
+      gapExpected: 'Expected reporting',
+      gapLate: 'Late reports buffered',
+      gapScenario: '30% of farms silent for the last 48 h and all reports arriving 12 h late',
+      colFarm: 'Farm',
+      colStatus: 'Status',
+      colSignals: 'Signals',
+      colLastReport: 'Last report',
+      statusReporting: 'Reporting',
+      statusSilent: 'Silent',
+      statusFlagged: 'Flagged',
+      noReportYet: 'No report',
     },
   },
   te: {
     appName: 'ఆక్వాసెంట్రీ',
     tagline: 'AI ఆధారిత రొయ్యల ఆరోగ్య సహాయకుడు',
-    simulatedBadge: 'సిమ్యులేటెడ్',
-    demoFastMode: 'డెమో 2సె',
-    injectAnomaly: 'సమస్య చూపు',
+    injectAnomaly: 'టెస్ట్ హెచ్చరిక',
     offlineBanner: 'ఆఫ్‌లైన్ మోడ్ — నివేదికలు సేవ్ అయ్యాయి, నెట్‌వర్క్ రాగానే పంపబడతాయి',
     onlineSyncedBanner: 'ఆన్‌లైన్ — అన్ని నివేదికలు పంపబడ్డాయి',
+    nav: {
+      home: 'హోమ్',
+      pond: 'చెరువు స్థితి',
+      check: 'రొయ్య పరీక్ష',
+      result: 'ఆరోగ్య ఫలితం',
+      alerts: 'సమీప హెచ్చరికలు',
+      remedies: 'నివారణ మార్గం',
+      report: 'సమస్య నివేదించు',
+      farm: 'ఫామ్ వివరాలు',
+      officer: 'అధికారి కన్సోల్',
+    },
+    a11y: {
+      button: 'అందుబాటు',
+      title: 'అందుబాటు సెట్టింగ్‌లు',
+      textSize: 'అక్షరాల పరిమాణం',
+      sizeNormal: 'సాధారణం',
+      sizeLarge: 'పెద్దది',
+      sizeXLarge: 'చాలా పెద్దది',
+      contrast: 'కాంట్రాస్ట్',
+      contrastNormal: 'సాధారణం',
+      contrastHigh: 'అధిక కాంట్రాస్ట్',
+      background: 'నేపథ్య రంగు',
+      bgMint: 'పుదీనా',
+      bgAqua: 'ఆక్వా',
+      bgSand: 'ఇసుక',
+      bgPaper: 'తెలుపు',
+      voice: 'వాయిస్ ప్రకటనలు',
+      voiceHint: 'మీరు తెరిచే ప్రతి స్క్రీన్ మరియు ట్యాబ్ పేరు చదివి వినిపిస్తుంది',
+      on: 'ఆన్',
+      off: 'ఆఫ్',
+      language: 'భాష',
+      reset: 'రీసెట్',
+      done: 'పూర్తయింది',
+      voiceEnabledSpeech: 'వాయిస్ ప్రకటనలు ఆన్ అయ్యాయి',
+    },
+    device: {
+      live: 'లైవ్',
+      connecting: 'కనెక్ట్ అవుతోంది…',
+      selectTitle: 'సెన్సార్ పరికరం ఎంచుకోండి',
+      selectHint: 'ఈ చెరువును చదివే నోడ్‌ను ఎంచుకోండి. రీడింగ్‌లు లైవ్‌గా వస్తాయి.',
+      usbConnect: 'USB సెన్సార్ కనెక్ట్ చేయండి',
+      usbUnsupported: 'USB సెన్సార్‌కు Chrome లేదా Edge అవసరం',
+      usbFailed: 'USB సెన్సార్ తెరవలేకపోయాము',
+      connectedToast: 'కనెక్ట్ అయింది',
+      changeDevice: 'పరికరం మార్చండి',
+      usbLabel: 'USB సెన్సార్ నోడ్',
+    },
     common: {
       back: 'వెనుకకు',
       listen: 'వినండి',
@@ -389,6 +646,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       simulated: 'సిమ్యులేటెడ్',
       farmerMode: 'రైతు యాప్',
       officerConsole: 'అధికారి కన్సోల్',
+      idleHint: 'ఏం చేయాలో తెలియదా? "వినండి" నొక్కండి, ఈ స్క్రీన్‌ను చదివి వినిపిస్తాను.',
     },
     home: {
       tapAndSpeak: 'నొక్కి మాట్లాడండి',
@@ -475,7 +733,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     report: {
       title: 'సమస్య నివేదిక',
-      voiceFillBtn: 'తెలుగులో మాట్లాడి ఫారమ్ నింపండి',
+      voiceFillBtn: 'మాట్లాడి ఫారమ్ నింపండి',
       voiceFillListening: 'వింటున్నాను… మరణాలు, మేత లేదా లక్షణాలు చెప్పండి',
       voiceFillHint: 'లేదా క్రింది చిహ్నాలను నొక్కండి',
       mortalityLabel: 'రొయ్యల మరణాలు',
@@ -514,7 +772,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noReports: 'ఇంకా నివేదికలు లేవు.',
       queuedChip: 'ఆఫ్‌లైన్ క్యూ',
       syncedChip: 'సింక్ అయింది',
-      listenScript: 'మీ చెరువు సెన్సార్ గ్రాఫ్‌లు మరియు ఇటీవలి నివేదికలు.',
+      listenScript:
+        'మీ పొలం మ్యాప్, చెరువు సెన్సార్ గ్రాఫ్‌లు మరియు ఇటీవలి నివేదికలు. మ్యాప్‌లో వ్యాప్తి క్లస్టర్లను చూడటానికి మూల్యాంకనం నడపండి నొక్కండి.',
+      savedBanner: 'మీ పొలం స్థానంతో నివేదిక సేవ్ అయింది',
+      mapTitle: 'పొలం మ్యాప్',
+      yourFarm: 'మీ పొలం',
+      reportHere: 'నివేదిక స్థానం',
+      runEvaluation: 'మూల్యాంకనం నడపండి',
+      runningEvaluation: 'నడుస్తోంది…',
+      flaggedCluster: 'గుర్తించిన క్లస్టర్',
+      farmsAffected: 'పొలాలు ప్రభావితం',
+      noFlagged: 'వ్యాప్తి క్లస్టర్ ఏదీ గుర్తించలేదు',
+      detection: 'గుర్తింపు',
+      falseAlarms: 'తప్పుడు హెచ్చరికలు',
+      location: 'స్థానం',
     },
     officer: {
       title: 'R2 అధికారి కన్సోల్',
@@ -524,6 +795,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         alerts: 'హెచ్చరిక వివరాలు',
         eval: 'మూల్యాంకనం',
         gap: 'గ్యాప్ పరీక్ష',
+        farms: 'ఫామ్‌లు',
       },
       daySliderLabel: 'రోజు స్లైడర్',
       playTimeline: 'ప్లే',
@@ -550,6 +822,345 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       falseAlertsInGap: 'డేటా అంతరంలో తప్పుడు హెచ్చరికలు',
       listenScript:
         'ప్రాంతీయ రొయ్యల ఫామ్ క్లస్టర్‌లు, బహుళ-ఫామ్ సంకేతాలు మరియు ST-DBSCAN ఫలితాలను చూపే అధికారి కన్సోల్.',
+      region: 'పశ్చిమ గోదావరి, ఆంధ్రప్రదేశ్',
+      farmerApp: 'రైతు యాప్',
+      kpiClusters: 'క్రియాశీల క్లస్టర్‌లు',
+      kpiFlaggedFarms: 'అసాధారణ సంకేతాల ఫామ్‌లు',
+      kpiReporting: 'నివేదిస్తున్న ఫామ్‌లు',
+      kpiDetection: 'గుర్తింపు రేటు',
+      farmsUnit: 'ఫామ్‌లు',
+      mapTitle: 'వ్యాప్తి మ్యాప్',
+      legendHealthy: 'సాధారణం',
+      legendWatch: 'పరిశీలన',
+      legendHigh: 'వ్యాప్తి క్లస్టర్‌లో',
+      legendSilent: 'ఇటీవల నివేదిక లేదు',
+      alertsTitle: 'వ్యాప్తి హెచ్చరికలు',
+      noClusters: 'ఈ రోజు క్లస్టర్‌లు లేవు. టైమ్‌లైన్‌ను D10–D14కు జరపండి.',
+      severityHigh: 'అధికం',
+      severityWatch: 'పరిశీలన',
+      confidenceHigh: 'అధిక విశ్వసనీయత',
+      confidenceMedium: 'మధ్యస్థ విశ్వసనీయత',
+      confidenceGap: 'తగ్గిన విశ్వసనీయత — నివేదికల అంతరం',
+      signalMortality: 'మరణాలు పెరుగుతున్నాయి',
+      signalFeeding: 'మేత తగ్గుదల',
+      signalPh: 'pH మార్పు',
+      signalTemperature: 'ఉష్ణోగ్రత అసాధారణం',
+      showOnMap: 'మ్యాప్‌లో చూపు',
+      methodTitle: 'గుర్తింపు ఎలా పనిచేస్తుంది',
+      methodBody:
+        'ST-DBSCAN దూరం (కి.మీ) మరియు సమయం (గంటలు) పరంగా దగ్గరగా ఉన్న అసాధారణ ఫామ్ నివేదికలను సమూహపరుస్తుంది. క్లస్టర్‌కు కనీసం 3 వేర్వేరు ఫామ్‌లు మరియు మరణాల సంకేతం అవసరం. నివేదికలు రాకపోవడం ఎప్పుడూ సాక్ష్యంగా లెక్కించబడదు.',
+      paramsLabel: 'పారామితులు',
+      confusionTitle: 'కన్ఫ్యూజన్ మ్యాట్రిక్స్',
+      allTargetsMet: 'అన్ని లక్ష్యాలు చేరాయి: ≥ 85% గుర్తింపు, ≤ 10% తప్పుడు హెచ్చరికలు',
+      targetsMissed: 'ఒకటి లేదా అంతకంటే ఎక్కువ లక్ష్యాలు చేరలేదు',
+      datasetNote: 'సిమ్యులేటెడ్ డేటాసెట్: 40 ఫామ్‌లు, 14 రోజులు, ఉద్దేశపూర్వక వ్యాప్తులు vs సాధారణ నియంత్రణలు',
+      runGapTest: 'గ్యాప్ మూల్యాంకనం నడపండి',
+      runningGapTest: 'తప్పిపోయిన, ఆలస్య నివేదికలతో పరీక్షిస్తోంది…',
+      gapResultTitle: 'తప్పిపోయిన & ఆలస్య నివేదికలతో ఫలితం',
+      gapObserved: 'గమనించిన నివేదికలు',
+      gapExpected: 'ఆశించిన నివేదికలు',
+      gapLate: 'బఫర్ చేసిన ఆలస్య నివేదికలు',
+      gapScenario: 'చివరి 48 గంటలు 30% ఫామ్‌లు మౌనం, అన్ని నివేదికలు 12 గంటలు ఆలస్యం',
+      colFarm: 'ఫామ్',
+      colStatus: 'స్థితి',
+      colSignals: 'సంకేతాలు',
+      colLastReport: 'చివరి నివేదిక',
+      statusReporting: 'నివేదిస్తోంది',
+      statusSilent: 'మౌనం',
+      statusFlagged: 'గుర్తించబడింది',
+      noReportYet: 'నివేదిక లేదు',
+    },
+  },
+  hi: {
+    appName: 'एक्वासेंट्री',
+    tagline: 'AI आधारित झींगा स्वास्थ्य सहायक',
+    injectAnomaly: 'टेस्ट चेतावनी',
+    offlineBanner: 'ऑफ़लाइन मोड — रिपोर्ट सुरक्षित हैं, नेटवर्क आते ही अपने-आप भेजी जाएँगी',
+    onlineSyncedBanner: 'ऑनलाइन — सभी रिपोर्ट भेज दी गईं',
+    nav: {
+      home: 'होम',
+      pond: 'तालाब की स्थिति',
+      check: 'झींगा जाँच',
+      result: 'स्वास्थ्य परिणाम',
+      alerts: 'आस-पास की चेतावनियाँ',
+      remedies: 'उपचार मार्गदर्शिका',
+      report: 'समस्या दर्ज करें',
+      farm: 'फार्म दृश्य',
+      officer: 'अधिकारी कंसोल',
+    },
+    a11y: {
+      button: 'सुलभता',
+      title: 'सुलभता सेटिंग्स',
+      textSize: 'अक्षर का आकार',
+      sizeNormal: 'सामान्य',
+      sizeLarge: 'बड़ा',
+      sizeXLarge: 'बहुत बड़ा',
+      contrast: 'कंट्रास्ट',
+      contrastNormal: 'सामान्य',
+      contrastHigh: 'उच्च कंट्रास्ट',
+      background: 'पृष्ठभूमि का रंग',
+      bgMint: 'पुदीना',
+      bgAqua: 'एक्वा',
+      bgSand: 'रेत',
+      bgPaper: 'सफ़ेद',
+      voice: 'आवाज़ घोषणाएँ',
+      voiceHint: 'आप जो भी स्क्रीन या टैब खोलते हैं, उसका नाम बोलकर बताता है',
+      on: 'चालू',
+      off: 'बंद',
+      language: 'भाषा',
+      reset: 'रीसेट',
+      done: 'हो गया',
+      voiceEnabledSpeech: 'आवाज़ घोषणाएँ चालू हैं',
+    },
+    device: {
+      live: 'लाइव',
+      connecting: 'कनेक्ट हो रहा है…',
+      selectTitle: 'सेंसर डिवाइस चुनें',
+      selectHint: 'इस तालाब को पढ़ने वाला नोड चुनें। रीडिंग लाइव आती रहेगी।',
+      usbConnect: 'USB सेंसर कनेक्ट करें',
+      usbUnsupported: 'USB सेंसर के लिए Chrome या Edge चाहिए',
+      usbFailed: 'USB सेंसर नहीं खुल सका',
+      connectedToast: 'कनेक्ट हो गया',
+      changeDevice: 'डिवाइस बदलें',
+      usbLabel: 'USB सेंसर नोड',
+    },
+    common: {
+      back: 'वापस',
+      listen: 'सुनें',
+      stopListening: 'रोकें',
+      justNow: 'अभी-अभी',
+      lastUpdated: 'अंतिम अपडेट',
+      viewDetails: 'विवरण देखें',
+      close: 'बंद करें',
+      save: 'सहेजें',
+      loading: 'लोड हो रहा है...',
+      confirmExpert: 'कृपया किसी विशेषज्ञ या लैब जाँच से पुष्टि करें।',
+      simulated: 'सिमुलेटेड',
+      farmerMode: 'किसान ऐप',
+      officerConsole: 'अधिकारी कंसोल',
+      idleHint: 'क्या करना है पता नहीं? "सुनें" दबाएँ, मैं यह स्क्रीन पढ़कर सुनाऊँगा।',
+    },
+    home: {
+      tapAndSpeak: 'दबाकर बोलें',
+      tapAndSpeakSub: 'मैं आपके तालाब में मदद करूँगा',
+      listeningNow: 'सुन रहा हूँ… "तालाब की स्थिति", "झींगा जाँच" या "रिपोर्ट" कहें',
+      voiceNotSupported: 'आवाज़ पहचान यहाँ उपलब्ध नहीं है — नीचे दिए बटन दबाएँ।',
+      tiles: {
+        pondStatus: 'तालाब की स्थिति',
+        checkShrimp: 'झींगा जाँच',
+        nearbyAlerts: 'आस-पास की चेतावनियाँ',
+        remedyGuide: 'उपचार मार्गदर्शिका',
+        reportIssue: 'समस्या दर्ज करें',
+        farmTrends: 'फार्म दृश्य',
+      },
+      languageLabel: 'हिन्दी',
+      listenScript:
+        'एक्वासेंट्री में आपका स्वागत है। बोलने के लिए माइक दबाएँ, या तालाब की स्थिति, झींगा जाँच, आस-पास की चेतावनियाँ या उपचार मार्गदर्शिका चुनें।',
+    },
+    pondStatus: {
+      title: 'तालाब की स्थिति',
+      healthyTitle: 'तालाब स्वस्थ है',
+      healthySub: 'सभी मान सुरक्षित सीमा में हैं',
+      watchTitle: 'तालाब निगरानी में है',
+      watchSub: 'कुछ मान सीमा के पास जा रहे हैं',
+      highTitle: 'उच्च जोखिम चेतावनी',
+      highSub: 'पानी के मान सुरक्षित सीमा से बाहर हैं',
+      temperature: 'तापमान',
+      ph: 'pH मान',
+      tds: 'TDS',
+      salinity: 'खारापन',
+      listenToSummary: 'सारांश सुनें',
+      trend24h: '24 घं',
+      trend7d: '7 दिन',
+      safeRangeLabel: 'सुरक्षित सीमा',
+      tapCardHint: 'ग्राफ़ देखने के लिए किसी भी कार्ड को दबाएँ',
+    },
+    checkShrimp: {
+      title: 'झींगा स्वास्थ्य जाँच',
+      instruction: 'तालाब के झींगे की साफ़ फ़ोटो लें',
+      takePhoto: 'फ़ोटो लें',
+      uploadGallery: 'गैलरी',
+      useSample: 'डेमो फ़ोटो',
+      retake: 'दोबारा लें',
+      analyzeNow: 'जोखिम जाँचें',
+      voiceGuide: 'आवाज़ गाइड',
+      cameraError: 'कैमरा उपलब्ध नहीं है। गैलरी या डेमो फ़ोटो इस्तेमाल करें।',
+      voiceGuideScript:
+        'झींगे को साफ़ ट्रे या हथेली पर रखें, अच्छी रोशनी में फ़ोन स्थिर पकड़ें और हरा कैमरा बटन दबाएँ।',
+      compressing: 'फ़ोटो तैयार हो रही है…',
+    },
+    healthResult: {
+      title: 'स्वास्थ्य परिणाम',
+      bannerHigh: 'रोग का जोखिम मिला',
+      bannerWatch: 'मध्यम तनाव — निगरानी',
+      bannerHealthy: 'रोग का कम जोखिम',
+      possiblePrefix: 'संभावित:',
+      riskLevelLabel: 'जोखिम स्तर:',
+      riskHigh: 'उच्च',
+      riskWatch: 'मध्यम',
+      riskHealthy: 'कम',
+      whyTitle: 'क्यों?',
+      listenToDetails: 'विवरण सुनें',
+      openRemedies: 'उपचार के कदम देखें',
+      reportToOfficer: 'तालाब रिपोर्ट भेजें',
+    },
+    nearbyAlerts: {
+      title: 'आस-पास के फार्म की चेतावनियाँ',
+      inYourArea: 'आपके क्षेत्र में (10 किमी)',
+      highRiskFarms: 'उच्च जोखिम फार्म',
+      underWatch: 'निगरानी में',
+      noRisk: 'कोई जोखिम नहीं',
+      yourPond: 'आपका तालाब',
+      clusterDetailsTitle: 'सक्रिय जोखिम क्लस्टर (10 किमी)',
+      farmsAffected: 'फार्म',
+      signalsLabel: 'संकेत',
+      listenScriptPrefix: 'आपके 10 किलोमीटर के क्षेत्र में:',
+    },
+    remedyGuide: {
+      title: 'उपचार मार्गदर्शिका',
+      recommendedTitle: 'सुझाए गए कदम',
+      basedOnRisk: '(जोखिम के आधार पर)',
+      listenToSteps: 'कदम सुनें',
+      completedCount: 'पूरे हुए',
+    },
+    report: {
+      title: 'तालाब की समस्या दर्ज करें',
+      voiceFillBtn: 'बोलकर फ़ॉर्म भरें',
+      voiceFillListening: 'सुन रहा हूँ… मृत्यु, चारा या लक्षण बताएँ',
+      voiceFillHint: 'या नीचे के आइकन हाथ से दबाएँ',
+      mortalityLabel: 'झींगा मृत्यु',
+      mortalityNone: 'नहीं',
+      mortalityFew: 'कुछ',
+      mortalityMany: 'बहुत',
+      mortalityCountLabel: 'अनुमानित मृत संख्या',
+      feedingLabel: 'चारा खाने का स्तर',
+      feedingNormal: 'सामान्य',
+      feedingSlightlyLess: 'थोड़ा कम',
+      feedingMuchLess: 'बहुत कम',
+      signsLabel: 'दिखे लक्षण',
+      signs: {
+        white_spots: 'सफ़ेद धब्बे',
+        red_body: 'लाल शरीर',
+        loose_shell: 'ढीला खोल',
+        surface_swimming: 'सतह पर तैरना',
+        empty_gut: 'खाली आँत',
+        black_gills: 'काले गलफड़े',
+      },
+      attachPhoto: 'फ़ोटो जोड़ें',
+      recordVoice: 'वॉइस नोट रिकॉर्ड करें',
+      stopRecording: 'रिकॉर्डिंग रोकें',
+      playVoice: 'वॉइस नोट सुनें',
+      gpsAttached: 'GPS और तालाब ID जुड़ा है',
+      submitBtn: 'रिपोर्ट भेजें',
+      savedOfflineMsg: 'सहेजा गया, ऑनलाइन होने पर भेजा जाएगा',
+      submittedMsg: 'रिपोर्ट मत्स्य नेटवर्क को भेज दी गई',
+      listenScript:
+        'झींगा मृत्यु, चारे में बदलाव और दिखने वाले लक्षण चुनें। फ़ोटो जोड़ सकते हैं या वॉइस नोट रिकॉर्ड कर सकते हैं, फिर रिपोर्ट भेजें दबाएँ।',
+    },
+    farmView: {
+      title: 'फार्म दृश्य',
+      sensorTrends: 'पानी की गुणवत्ता के रुझान',
+      recentReports: 'हाल की रिपोर्ट',
+      noReports: 'अभी तक कोई रिपोर्ट नहीं।',
+      queuedChip: 'ऑफ़लाइन कतार में',
+      syncedChip: 'सिंक हो गया',
+      listenScript:
+        'आपके फार्म का नक्शा, तालाब के सेंसर रुझान और हाल की किसान रिपोर्ट। नक्शे पर प्रकोप क्लस्टर देखने के लिए मूल्यांकन चलाएँ दबाएँ।',
+      savedBanner: 'रिपोर्ट आपके फार्म की लोकेशन के साथ सहेजी गई',
+      mapTitle: 'फार्म नक्शा',
+      yourFarm: 'आपका फार्म',
+      reportHere: 'रिपोर्ट की लोकेशन',
+      runEvaluation: 'मूल्यांकन चलाएँ',
+      runningEvaluation: 'चल रहा है…',
+      flaggedCluster: 'चिह्नित क्लस्टर',
+      farmsAffected: 'फार्म प्रभावित',
+      noFlagged: 'कोई प्रकोप क्लस्टर चिह्नित नहीं',
+      detection: 'पहचान दर',
+      falseAlarms: 'झूठे अलर्ट',
+      location: 'लोकेशन',
+    },
+    officer: {
+      title: 'R2 अधिकारी कंसोल',
+      subtitle: 'क्षेत्रीय प्रकोप पूर्व-चेतावनी',
+      tabs: {
+        map: 'प्रकोप',
+        alerts: 'चेतावनियाँ',
+        eval: 'मूल्यांकन',
+        gap: 'गैप जाँच',
+        farms: 'फार्म',
+      },
+      daySliderLabel: 'टाइमलाइन दिन',
+      playTimeline: 'चलाएँ',
+      pauseTimeline: 'रोकें',
+      flaggedClusters: 'चिह्नित क्लस्टर',
+      clusterId: 'क्लस्टर ID',
+      windowLabel: 'अवधि',
+      contributingFarms: 'योगदान देने वाले फार्म',
+      contributingSignals: 'योगदान देने वाले संकेत',
+      recommendedOfficerAction: 'अधिकारी के लिए सुझाई कार्रवाई',
+      runEvaluation: 'मूल्यांकन चलाएँ',
+      runningEvaluation: 'ST-DBSCAN मूल्यांकन चल रहा है…',
+      detectionRate: 'पहचान दर',
+      falseAlarmRate: 'झूठी चेतावनी दर',
+      medianDelay: 'औसत पहचान विलंब',
+      targetPass: 'लक्ष्य पूरा',
+      targetFail: 'लक्ष्य से कम',
+      chartTitle: 'प्रकोप शुरू होने के बाद घंटों में पहचान बनाम डाले गए प्रकोप',
+      gapToggleLabel: 'गायब/देर से आई रिपोर्ट का अनुकरण करें (30% फार्म 48 घंटे)',
+      gapStatusNormal: 'रिपोर्टिंग सामान्य है',
+      gapStatusActive: 'डेटा अंतराल, भरोसा घटा — 0 झूठी चेतावनी',
+      gapExplanation:
+        'एक्वासेंट्री गायब किसान रिपोर्ट को कभी रोग का संकेत नहीं मानता। देर से आने वाली रिपोर्ट के बफ़र और हर फार्म की रिपोर्टिंग दर से नेटवर्क बाधा में झूठे प्रकोप क्लस्टर नहीं बनते।',
+      falseAlertsInGap: 'अंतराल के दौरान झूठी प्रकोप चेतावनी',
+      listenScript:
+        'अधिकारी कंसोल क्षेत्रीय झींगा फार्म क्लस्टर, कई फार्मों के संकेत और ST-DBSCAN मूल्यांकन के नतीजे दिखाता है।',
+      region: 'पश्चिम गोदावरी, आंध्र प्रदेश',
+      farmerApp: 'किसान ऐप',
+      kpiClusters: 'सक्रिय क्लस्टर',
+      kpiFlaggedFarms: 'असामान्य संकेत वाले फार्म',
+      kpiReporting: 'रिपोर्ट करने वाले फार्म',
+      kpiDetection: 'पहचान दर',
+      farmsUnit: 'फार्म',
+      mapTitle: 'प्रकोप मानचित्र',
+      legendHealthy: 'सामान्य',
+      legendWatch: 'निगरानी',
+      legendHigh: 'प्रकोप क्लस्टर में',
+      legendSilent: 'हाल में रिपोर्ट नहीं',
+      alertsTitle: 'प्रकोप चेतावनियाँ',
+      noClusters: 'इस दिन कोई क्लस्टर नहीं मिला। टाइमलाइन को D10–D14 पर ले जाएँ।',
+      severityHigh: 'उच्च',
+      severityWatch: 'निगरानी',
+      confidenceHigh: 'उच्च भरोसा',
+      confidenceMedium: 'मध्यम भरोसा',
+      confidenceGap: 'घटा हुआ भरोसा — रिपोर्टिंग अंतराल',
+      signalMortality: 'मृत्यु बढ़ रही है',
+      signalFeeding: 'चारे में गिरावट',
+      signalPh: 'pH में बदलाव',
+      signalTemperature: 'तापमान असामान्य',
+      showOnMap: 'मानचित्र पर दिखाएँ',
+      methodTitle: 'पहचान कैसे काम करती है',
+      methodBody:
+        'ST-DBSCAN दूरी (किमी) और समय (घंटे) में पास की असामान्य फार्म रिपोर्ट को समूह में जोड़ता है। क्लस्टर के लिए कम से कम 3 अलग फार्म और मृत्यु का संकेत चाहिए। गायब रिपोर्ट को कभी सबूत नहीं माना जाता।',
+      paramsLabel: 'पैरामीटर',
+      confusionTitle: 'कन्फ़्यूज़न मैट्रिक्स',
+      allTargetsMet: 'सभी लक्ष्य पूरे: ≥ 85% पहचान, ≤ 10% झूठी चेतावनी',
+      targetsMissed: 'एक या अधिक लक्ष्य पूरे नहीं हुए',
+      datasetNote: 'सिमुलेटेड डेटासेट: 40 फार्म, 14 दिन, डाले गए प्रकोप बनाम सामान्य नियंत्रण',
+      runGapTest: 'गैप मूल्यांकन चलाएँ',
+      runningGapTest: 'गायब और देर से आई रिपोर्ट के साथ जाँच हो रही है…',
+      gapResultTitle: 'गायब और देर से आई रिपोर्ट के साथ नतीजा',
+      gapObserved: 'मिली रिपोर्टिंग',
+      gapExpected: 'अपेक्षित रिपोर्टिंग',
+      gapLate: 'बफ़र की गई देर से आई रिपोर्ट',
+      gapScenario: 'आख़िरी 48 घंटे 30% फार्म चुप और सभी रिपोर्ट 12 घंटे देर से',
+      colFarm: 'फार्म',
+      colStatus: 'स्थिति',
+      colSignals: 'संकेत',
+      colLastReport: 'अंतिम रिपोर्ट',
+      statusReporting: 'रिपोर्ट कर रहा है',
+      statusSilent: 'चुप',
+      statusFlagged: 'चिह्नित',
+      noReportYet: 'रिपोर्ट नहीं',
     },
   },
 };

@@ -15,3 +15,15 @@
 ## Plots
 - `docs/plots/detector_comparison.png`
 - `docs/plots/st_dbscan_confusion.png`
+
+## In-Browser Replay (Officer Console)
+The officer console runs a TypeScript port of the same ST-DBSCAN detector (`apps/farmer-pwa/src/services/outbreak.ts`) on a seeded simulated dataset (40 farms, 14 days, injected outbreaks plus clean controls), using the same parameters and the same held-out seed ranges (`100..149` positive, `200..249` negative). Detection is replayed as a stream: an event only counts once it has been ingested, delay is measured from outbreak onset to the first hour a cluster overlaps the injected farms, and a false alarm is any cluster raised on a clean control at any 6-hour step.
+
+| Scenario | Detection Rate | False Alarm Rate | Median Detection Delay |
+| --- | --- | --- | --- |
+| Normal reporting | 100% | 0% | 15 h |
+| 30% of farms silent for the last 48 h | 98% | 0% | 15 h |
+| All reports 12 h late | 100% | 0% | 27 h |
+| Silent + late combined | 98% | 0% | 27 h |
+
+These figures are reproduced by `npm test` (`src/test/outbreak.test.ts`), which asserts detection `>= 85%`, false alarms `<= 10%`, and that missing or late reports never raise outbreak alerts. The simulator is synthetic, so treat the numbers as a regression check rather than field accuracy.

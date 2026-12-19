@@ -3,6 +3,8 @@ import { getMetricStatus, getPondOverallStatus } from '../config/constants';
 import { createMockRepositories } from '../repositories/mockRepository';
 import { RuleBasedHealthClassifier } from '../services/classifier';
 import { parseVoiceInput } from '../services/speech';
+import { parseSensorLine } from '../services/serialDevice';
+import { TRANSLATIONS } from '../i18n/translations';
 import type { PondReading } from '../types/domain';
 
 describe('AquaSentry Phase A domain logic', () => {
@@ -56,5 +58,35 @@ describe('AquaSentry Phase A domain logic', () => {
     expect(summary.highRiskCount).toBe(3);
     expect(summary.watchCount).toBe(5);
     expect(summary.healthyCount).toBe(12);
+  });
+
+  it('parses ESP32 serial samples and JSON lines from a hardware node', () => {
+    expect(parseSensorLine('[SAMPLE] T=28.5C pH=7.80 TDS=1240ppm Sal=18.5ppt')).toEqual({
+      temperature: 28.5,
+      ph: 7.8,
+      tds: 1240,
+      salinity: 18.5,
+    });
+    expect(parseSensorLine('{"temperature":29,"ph":7.6,"tds":1300,"salinity":17}')?.ph).toBe(7.6);
+    expect(parseSensorLine('[STATUS] WiFi=1')).toBeNull();
+  });
+
+  it('routes Hindi voice commands and ships complete Hindi strings', () => {
+    expect(parseVoiceInput('तालाब की स्थिति').route).toBe('/pond');
+    expect(parseVoiceInput('झींगा जाँच').route).toBe('/check');
+    expect(Object.keys(TRANSLATIONS.hi.nav)).toEqual(Object.keys(TRANSLATIONS.en.nav));
+  });
+
+  it('streams live readings from the selected device without an explicit simulate toggle', async () => {
+    const repos = createMockRepositories();
+    const received: PondReading[] = [];
+    const unsub = repos.ponds.subscribeLatestReading('farm-01', 'pond-A1', (r) => received.push(r));
+    const device = await repos.ponds.connectDevice!('node-b2');
+    expect(device.pondId).toBe('pond-B2');
+    expect(received.at(-1)?.deviceId).toBe('node-b2');
+    expect(repos.ponds.getActiveDevice?.()?.id).toBe('node-b2');
+    const history = await repos.ponds.getReadingHistory('farm-01', 'pond-B2', 24);
+    expect(history.length).toBeGreaterThanOrEqual(12);
+    unsub();
   });
 });

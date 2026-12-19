@@ -1,7 +1,7 @@
 # AquaSentry Architecture
 
 ## System Overview
-AquaSentry connects pond-side IoT telemetry, voice-first farmer reporting (English + Telugu), and spatio-temporal outbreak clustering into one unified architecture:
+AquaSentry connects pond-side IoT telemetry, voice-first farmer reporting (English, Hindi + Telugu), and spatio-temporal outbreak clustering into one unified architecture:
 
 ```text
 [ESP32 Sensor Node] ──HTTPS POST (60s)──▶ [Firebase Function: ingestReading] ──▶ [Firestore farms/{id}/readings]

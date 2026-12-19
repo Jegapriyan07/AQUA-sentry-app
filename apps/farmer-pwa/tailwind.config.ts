@@ -32,6 +32,7 @@ export default {
           text: 'var(--as-risk-text)',
         },
         canvas: 'var(--as-canvas)',
+        paper: 'var(--as-paper)',
         surface: 'var(--as-surface)',
         ink: {
           DEFAULT: 'var(--as-ink)',
@@ -39,7 +40,7 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', '"Noto Sans Telugu"', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', '"Noto Sans Telugu"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         card: '22px',

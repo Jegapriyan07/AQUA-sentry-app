@@ -9,7 +9,7 @@ import type {
 } from '../types/domain';
 
 // Deterministic PRNG so screenshots, tests, and maps stay consistent
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed;
   return () => {
     a |= 0;
@@ -20,17 +20,30 @@ function mulberry32(seed: number) {
   };
 }
 
-const OWNER_NAMES: Array<[string, string, string, string]> = [
-  ['Rama Rao', 'రామారావు', 'Bhimavaram', 'భీమవరం'],
-  ['Venkatesh', 'వెంకటేష్', 'Undi', 'ఉండి'],
-  ['Srinivasulu', 'శ్రీనివాసులు', 'Akividu', 'ఆకివీడు'],
-  ['Nageswara Rao', 'నాగేశ్వరరావు', 'Mogaltur', 'మొగల్తూరు'],
-  ['Subba Raju', 'సుబ్బరాజు', 'Kalla', 'కళ్ళ'],
-  ['Lakshmi Narayana', 'లక్ష్మీనారాయణ', 'Palakollu', 'పాలకొల్లు'],
-  ['Satyanarayana', 'సత్యనారాయణ', 'Veeravasaram', 'వీరవాసరం'],
-  ['Prasad', 'ప్రసాద్', 'Narasapuram', 'నరసాపురం'],
-  ['Padmavathi', 'పద్మావతి', 'Kaikaluru', 'కైకలూరు'],
-  ['Koteswara Rao', 'కోటేశ్వరరావు', 'Mandavalli', 'మండవల్లి'],
+export const VILLAGES: Array<{ en: string; te: string; hi: string }> = [
+  { en: 'Bhimavaram', te: 'భీమవరం', hi: 'भीमावरम' },
+  { en: 'Undi', te: 'ఉండి', hi: 'उंडी' },
+  { en: 'Akividu', te: 'ఆకివీడు', hi: 'आकिवीडु' },
+  { en: 'Mogaltur', te: 'మొగల్తూరు', hi: 'मोगलतूर' },
+  { en: 'Kalla', te: 'కళ్ళ', hi: 'कल्ला' },
+  { en: 'Palakollu', te: 'పాలకొల్లు', hi: 'पालकोल्लु' },
+  { en: 'Veeravasaram', te: 'వీరవాసరం', hi: 'वीरवासरम' },
+  { en: 'Narasapuram', te: 'నరసాపురం', hi: 'नरसापुरम' },
+  { en: 'Kaikaluru', te: 'కైకలూరు', hi: 'कैकलूरु' },
+  { en: 'Mandavalli', te: 'మండవల్లి', hi: 'मंडवल्ली' },
+];
+
+const OWNER_NAMES: Array<[string, string, string]> = [
+  ['Rama Rao', 'రామారావు', 'रामा राव'],
+  ['Venkatesh', 'వెంకటేష్', 'वेंकटेश'],
+  ['Srinivasulu', 'శ్రీనివాసులు', 'श्रीनिवासुलु'],
+  ['Nageswara Rao', 'నాగేశ్వరరావు', 'नागेश्वर राव'],
+  ['Subba Raju', 'సుబ్బరాజు', 'सुब्बा राजू'],
+  ['Lakshmi Narayana', 'లక్ష్మీనారాయణ', 'लक्ष्मी नारायण'],
+  ['Satyanarayana', 'సత్యనారాయణ', 'सत्यनारायण'],
+  ['Prasad', 'ప్రసాద్', 'प्रसाद'],
+  ['Padmavathi', 'పద్మావతి', 'पद्मावती'],
+  ['Koteswara Rao', 'కోటేశ్వరరావు', 'कोटेश्वर राव'],
 ];
 
 export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -59,10 +72,13 @@ export function generateSeededFarms(): Farm[] {
     id: DEFAULT_FARM_ID,
     name: 'Sri Sai Aqua Pond',
     nameTe: 'శ్రీ సాయి ఆక్వా చెరువు',
+    nameHi: 'श्री साई एक्वा तालाब',
     ownerName: 'Rama Rao',
     ownerNameTe: 'రామారావు',
+    ownerNameHi: 'रामा राव',
     village: 'Bhimavaram',
     villageTe: 'భీమవరం',
+    villageHi: 'भीमावरम',
     location: { ...DEFAULT_FARM_CENTER },
     pondCount: 4,
     riskLevel: 'healthy',
@@ -99,17 +115,21 @@ export function generateSeededFarms(): Farm[] {
 
     const dLat = (distKm * Math.cos(angle)) / 111.0;
     const dLng = (distKm * Math.sin(angle)) / (111.0 * Math.cos((DEFAULT_FARM_CENTER.lat * Math.PI) / 180));
-    const [ownerEn, ownerTe, villageEn, villageTe] = OWNER_NAMES[i % OWNER_NAMES.length];
+    const [ownerEn, ownerTe, ownerHi] = OWNER_NAMES[i % OWNER_NAMES.length];
+    const village = VILLAGES[i % VILLAGES.length];
     const idx = i + 2;
 
     farms.push({
       id: `farm-${String(idx).padStart(2, '0')}`,
-      name: `${villageEn} Pond #${idx}`,
-      nameTe: `${villageTe} చెరువు #${idx}`,
+      name: `${village.en} Pond #${idx}`,
+      nameTe: `${village.te} చెరువు #${idx}`,
+      nameHi: `${village.hi} तालाब #${idx}`,
       ownerName: ownerEn,
       ownerNameTe: ownerTe,
-      village: villageEn,
-      villageTe: villageTe,
+      ownerNameHi: ownerHi,
+      village: village.en,
+      villageTe: village.te,
+      villageHi: village.hi,
       location: {
         lat: Number((DEFAULT_FARM_CENTER.lat + dLat).toFixed(5)),
         lng: Number((DEFAULT_FARM_CENTER.lng + dLng).toFixed(5)),
@@ -260,6 +280,8 @@ export function generateSeededClusters(farms: Farm[]): OutbreakCluster[] {
         'Deploy rapid PCR field team to Bhimavaram NE sector, enforce zero water exchange advisory for 48h, and alert farms within 10 km.',
       recommendedActionTe:
         'భీమవరం ఈశాన్య ప్రాంతానికి PCR పరీక్ష బృందాన్ని పంపండి, 48 గంటల పాటు నీటి మార్పిడి నిలిపివేత సూచన జారీ చేయండి.',
+      recommendedActionHi:
+        'भीमावरम के उत्तर-पूर्वी क्षेत्र में तेज़ PCR जाँच दल भेजें, 48 घंटे तक पानी बदलना बंद रखने की सलाह दें और 10 किमी के भीतर के फार्मों को सतर्क करें।',
       confidence: 'high',
     },
   ];
@@ -272,6 +294,8 @@ export const DEFAULT_REMEDIES: RemedyItem[] = [
     titleTe: 'నీటి నాణ్యతను మెరుగుపరచండి',
     subtitleEn: 'Check pH & apply dolomite / probiotic',
     subtitleTe: 'pH పరీక్షించి డోలమైట్ / ప్రోబయోటిక్ వేయండి',
+    titleHi: 'पानी की गुणवत्ता सुधारें',
+    subtitleHi: 'pH जाँचें और डोलोमाइट / प्रोबायोटिक डालें',
     imageKind: 'water',
     done: false,
   },
@@ -281,6 +305,8 @@ export const DEFAULT_REMEDIES: RemedyItem[] = [
     titleTe: 'మేతను తగ్గించండి',
     subtitleEn: 'Cut ration by 30–50% until gut check improves',
     subtitleTe: 'పరిస్థితి మెరుగుపడే వరకు మేత 30–50% తగ్గించండి',
+    titleHi: 'चारा कम करें',
+    subtitleHi: 'सुधार होने तक चारे की मात्रा 30–50% घटाएँ',
     imageKind: 'feed',
     done: false,
   },
@@ -290,6 +316,8 @@ export const DEFAULT_REMEDIES: RemedyItem[] = [
     titleTe: 'ఏరేషన్ పెంచండి',
     subtitleEn: 'Run paddle-wheel aerators continuously at night',
     subtitleTe: 'రాత్రిపూట ప్యాడిల్ వీల్ ఏరేటర్లు నిరంతరం నడపండి',
+    titleHi: 'एयरेशन बढ़ाएँ',
+    subtitleHi: 'रात में पैडल-व्हील एयरेटर लगातार चलाएँ',
     imageKind: 'aeration',
     done: false,
   },
@@ -299,6 +327,8 @@ export const DEFAULT_REMEDIES: RemedyItem[] = [
     titleTe: 'బయోసెక్యూరిటీ పాటించండి',
     subtitleEn: 'Disinfect nets, stop bird entry & pond water sharing',
     subtitleTe: 'వలలను శుభ్రపరచండి, పక్క చెరువు నీరు కలపకండి',
+    titleHi: 'जैव-सुरक्षा का पालन करें',
+    subtitleHi: 'जाल कीटाणुरहित करें, पक्षियों को रोकें और पड़ोसी तालाब का पानी न मिलाएँ',
     imageKind: 'biosecurity',
     done: false,
   },

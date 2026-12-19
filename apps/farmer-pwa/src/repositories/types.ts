@@ -1,4 +1,5 @@
 import type {
+  DeviceInfo,
   DiseaseRiskAssessment,
   EvaluationMetrics,
   Farm,
@@ -18,8 +19,13 @@ export interface PondRepository {
     pondId: string,
     cb: (reading: PondReading) => void
   ): () => void;
-  setDemoFastMode?(enabled: boolean): void;
   injectAnomaly?(enabled: boolean): void;
+  listDevices?(): DeviceInfo[];
+  getActiveDevice?(): DeviceInfo | null;
+  connectDevice?(deviceId: string): Promise<DeviceInfo>;
+  connectUsbSensor?(): Promise<DeviceInfo>;
+  isUsbSupported?(): boolean;
+  subscribeDevice?(cb: (device: DeviceInfo) => void): () => void;
 }
 
 export interface ReportRepository {

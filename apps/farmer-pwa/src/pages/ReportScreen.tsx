@@ -166,14 +166,14 @@ export const ReportScreen: React.FC = () => {
         language,
       });
       showToast(saved.syncStatus === 'queued' ? t.report.savedOfflineMsg : t.report.submittedMsg);
-      navigate('/farm');
+      navigate('/farm', { state: { newReportId: saved.id } });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-[#f8fdfe] pb-5">
+    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
       <form onSubmit={handleSubmit} className="space-y-2.5">
         <ScreenHeader
           title={t.report.title}

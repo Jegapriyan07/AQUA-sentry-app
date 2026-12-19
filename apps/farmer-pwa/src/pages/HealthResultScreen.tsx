@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ListenPill, ScreenHeader } from '../components/ScreenHeader';
 import { CLUSTER_RADIUS_KM, DEFAULT_FARM_ID, DEFAULT_POND_ID } from '../config/constants';
+import { loc } from '../i18n/localize';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
@@ -45,6 +46,7 @@ export const HealthResultScreen: React.FC = () => {
   const assessment = lastAssessment ?? {
     possibleDisease: 'White Spot Syndrome (WSSV)',
     possibleDiseaseTe: 'వైట్ స్పాట్ సిండ్రోమ్ (WSSV)',
+    possibleDiseaseHi: 'व्हाइट स्पॉट सिंड्रोम (WSSV)',
     code: 'WSSV',
     riskLevel: 'high',
     score: 78,
@@ -53,17 +55,26 @@ export const HealthResultScreen: React.FC = () => {
         icon: 'water' as const,
         textEn: 'Sudden change in water quality',
         textTe: 'నీటి నాణ్యతలో ఆకస్మిక మార్పు',
+        textHi: 'पानी की गुणवत्ता में अचानक बदलाव',
       },
       {
         icon: 'shrimp' as const,
         textEn: 'Signs in shrimp image (match with WSSV)',
         textTe: 'రొయ్య ఫోటోలో లక్షణాలు (WSSV తో సరిపోలుతున్నాయి)',
+        textHi: 'झींगे की फ़ोटो में लक्षण (WSSV से मेल खाते हैं)',
       },
     ],
     modelSource: 'rule_fusion' as const,
   };
 
-  const diseaseName = language === 'te' ? assessment.possibleDiseaseTe : assessment.possibleDisease;
+  const diseaseName = loc(
+    language,
+    assessment.possibleDisease,
+    assessment.possibleDiseaseTe,
+    assessment.possibleDiseaseHi
+  );
+  const reasonText = (r: { textEn: string; textTe: string; textHi?: string }) =>
+    loc(language, r.textEn, r.textTe, r.textHi);
   const riskChip =
     assessment.riskLevel === 'high'
       ? { label: t.healthResult.riskHigh, cls: 'bg-risk-bg text-risk-text' }
@@ -78,13 +89,10 @@ export const HealthResultScreen: React.FC = () => {
         ? t.healthResult.bannerWatch
         : t.healthResult.bannerHealthy;
 
-  const listenScript =
-    language === 'te'
-      ? `${bannerText}. ${t.healthResult.possiblePrefix} ${diseaseName}. ${t.healthResult.riskLevelLabel} ${riskChip.label}. ${assessment.reasons.map((r) => r.textTe).join('. ')}. ${t.common.confirmExpert}`
-      : `${bannerText}. ${t.healthResult.possiblePrefix} ${diseaseName}. ${t.healthResult.riskLevelLabel} ${riskChip.label}. ${assessment.reasons.map((r) => r.textEn).join('. ')}. ${t.common.confirmExpert}`;
+  const listenScript = `${bannerText}. ${t.healthResult.possiblePrefix} ${diseaseName}. ${t.healthResult.riskLevelLabel} ${riskChip.label}. ${assessment.reasons.map(reasonText).join('. ')}. ${t.common.confirmExpert}`;
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-[#f8fdfe] pb-5">
+    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
       <div>
         <ScreenHeader
           title={t.healthResult.title}
@@ -151,7 +159,7 @@ export const HealthResultScreen: React.FC = () => {
                   )}
                 </span>
                 <span className="pt-0.5 leading-snug">
-                  {language === 'te' ? r.textTe : r.textEn}
+                  {reasonText(r)}
                 </span>
               </div>
             ))}

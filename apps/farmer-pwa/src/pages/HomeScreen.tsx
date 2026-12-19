@@ -4,10 +4,8 @@ import {
   Activity,
   Bell,
   Camera,
-  ChevronDown,
   ClipboardPlus,
   Droplets,
-  Languages,
   Leaf,
   MapPin,
   Mic,
@@ -15,15 +13,18 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AquaSentryWordmark } from '../components/BrandMark';
+import { LanguagePicker } from '../components/LanguagePicker';
+import { useRegisterListen } from '../components/IdleListenNudge';
 import { TRANSLATIONS } from '../i18n/translations';
 import { isSpeechRecognitionSupported, startVoiceRecognition } from '../services/speech';
 import { useAppStore } from '../store/useAppStore';
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { language, toggleLanguage, speak, isSpeaking, showToast } = useAppStore();
+  const { language, speak, isSpeaking, showToast } = useAppStore();
   const t = TRANSLATIONS[language];
   const [listeningVoice, setListeningVoice] = useState(false);
+  useRegisterListen(t.home.listenScript);
 
   const handleTapSpeak = () => {
     if (!isSpeechRecognitionSupported()) {
@@ -50,7 +51,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#f3fcfd] via-[#f8fdfe] to-[#dff3f7] overflow-hidden">
+    <div className="relative flex-1 flex flex-col justify-between home-bg overflow-hidden">
       {/* Top Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-2">
         <AquaSentryWordmark />
@@ -208,16 +209,7 @@ export const HomeScreen: React.FC = () => {
           />
         </svg>
 
-        <button
-          type="button"
-          onClick={toggleLanguage}
-          aria-label="Switch language"
-          className="relative z-10 min-h-[48px] px-6 py-2.5 rounded-full bg-white shadow-card border border-teal-deep/10 flex items-center gap-2.5 text-[15px] font-bold text-ink active:scale-95 transition"
-        >
-          <Languages className="w-4 h-4 text-teal-deep" />
-          <span>{t.home.languageLabel}</span>
-          <ChevronDown className="w-4 h-4 text-ink-muted" />
-        </button>
+        <LanguagePicker className="relative z-10" />
       </div>
     </div>
   );

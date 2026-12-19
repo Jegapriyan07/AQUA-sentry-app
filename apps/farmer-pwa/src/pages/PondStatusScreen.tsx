@@ -19,25 +19,25 @@ import {
   YAxis,
 } from 'recharts';
 import { ScreenHeader, ListenPill } from '../components/ScreenHeader';
-import {
-  DEFAULT_FARM_ID,
-  DEFAULT_POND_ID,
-  SAFE_RANGES,
-  getMetricStatus,
-  getPondOverallStatus,
-  type MetricKey,
-} from '../config/constants';
+import { DEFAULT_FARM_ID, DEFAULT_POND_ID, SAFE_RANGES, getMetricStatus, getPondOverallStatus, type MetricKey } from '../config/constants';
+import { loc } from '../i18n/localize';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
 import type { PondReading, RiskLevel } from '../types/domain';
 
 export const PondStatusScreen: React.FC = () => {
-  const { language, latestReading, lastUpdatedAt } = useAppStore();
+  const { language, latestReading, lastUpdatedAt, announce } = useAppStore();
   const t = TRANSLATIONS[language];
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null);
   const [windowHours, setWindowHours] = useState<24 | 168>(24);
   const [history, setHistory] = useState<PondReading[]>([]);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (!selectedMetric) return;
@@ -131,17 +131,32 @@ export const PondStatusScreen: React.FC = () => {
     },
   ];
 
-  const secondsAgo = Math.max(0, Math.round((Date.now() - lastUpdatedAt) / 1000));
-  const updatedText =
-    secondsAgo < 15 ? t.common.justNow : `${secondsAgo}s`;
+  const secondsAgo = Math.max(0, Math.round((now - lastUpdatedAt) / 1000));
+  const updatedText = secondsAgo < 2 ? t.common.justNow : `${secondsAgo}s`;
 
-  const listenScript =
-    language === 'te'
-      ? `${banner.title}. ${banner.sub}. ఉష్ణోగ్రత ${reading.temperature} డిగ్రీలు, pH ${reading.ph}, TDS ${reading.tds} ppm, లవణీయత ${reading.salinity} ppt.`
-      : `${banner.title}. ${banner.sub}. Temperature is ${reading.temperature} degrees Celsius, pH is ${reading.ph}, TDS is ${reading.tds} ppm, and salinity is ${reading.salinity} ppt.`;
+  const unitSpeech = (key: MetricKey, value: string, unit: string) =>
+    `${cards.find((c) => c.key === key)?.label}: ${value} ${unit}`.trim();
+
+  const openMetric = (key: MetricKey) => {
+    setSelectedMetric(key);
+    const card = cards.find((c) => c.key === key);
+    if (card) announce(unitSpeech(key, card.value, card.unit));
+  };
+
+  const changeWindow = (hours: 24 | 168) => {
+    setWindowHours(hours);
+    announce(hours === 24 ? t.pondStatus.trend24h : t.pondStatus.trend7d);
+  };
+
+  const listenScript = loc(
+    language,
+    `${banner.title}. ${banner.sub}. Temperature is ${reading.temperature} degrees Celsius, pH is ${reading.ph}, TDS is ${reading.tds} ppm, and salinity is ${reading.salinity} ppt.`,
+    `${banner.title}. ${banner.sub}. ఉష్ణోగ్రత ${reading.temperature} డిగ్రీలు, pH ${reading.ph}, TDS ${reading.tds} ppm, లవణీయత ${reading.salinity} ppt.`,
+    `${banner.title}. ${banner.sub}. तापमान ${reading.temperature} डिग्री सेल्सियस, pH ${reading.ph}, TDS ${reading.tds} ppm और खारापन ${reading.salinity} ppt है।`
+  );
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-[#f8fdfe] pb-5">
+    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
       <div>
         <ScreenHeader title={t.pondStatus.title} rightAction="speaker" listenText={listenScript} />
 
@@ -180,7 +195,7 @@ export const PondStatusScreen: React.FC = () => {
                 <button
                   key={card.key}
                   type="button"
-                  onClick={() => setSelectedMetric(card.key)}
+                  onClick={() => openMetric(card.key)}
                   className="relative bg-white rounded-[22px] p-4 shadow-card border border-teal-deep/5 flex flex-col items-center text-center min-h-[146px] justify-between active:scale-[0.98] transition"
                 >
                   <div className={`w-11 h-11 rounded-2xl ${card.iconBg} flex items-center justify-center`}>
@@ -254,7 +269,7 @@ export const PondStatusScreen: React.FC = () => {
             <div className="flex gap-2 mb-3">
               <button
                 type="button"
-                onClick={() => setWindowHours(24)}
+                onClick={() => changeWindow(24)}
                 className={`px-4 py-1.5 rounded-full text-xs font-bold ${
                   windowHours === 24 ? 'bg-teal-deep text-white' : 'bg-aqua-mist text-ink-muted'
                 }`}
@@ -263,7 +278,7 @@ export const PondStatusScreen: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setWindowHours(168)}
+                onClick={() => changeWindow(168)}
                 className={`px-4 py-1.5 rounded-full text-xs font-bold ${
                   windowHours === 168 ? 'bg-teal-deep text-white' : 'bg-aqua-mist text-ink-muted'
                 }`}
@@ -300,6 +315,7 @@ export const PondStatusScreen: React.FC = () => {
                     strokeWidth={2.5}
                     fill="#d1edf2"
                     fillOpacity={0.65}
+                    isAnimationActive={false}
                   />
                 </AreaChart>
               </ResponsiveContainer>

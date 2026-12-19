@@ -3,7 +3,9 @@ import L from 'leaflet';
 import { BookOpen, Volume2, X } from 'lucide-react';
 import { Circle, MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { useRegisterListen } from '../components/IdleListenNudge';
 import { CLUSTER_RADIUS_KM, DEFAULT_FARM_CENTER, DEFAULT_FARM_ID } from '../config/constants';
+import { loc } from '../i18n/localize';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
@@ -42,9 +44,10 @@ export const NearbyAlertsScreen: React.FC = () => {
   const healthyCount = summary?.healthyCount ?? 12;
 
   const listenScript = `${t.nearbyAlerts.listenScriptPrefix} ${t.nearbyAlerts.highRiskFarms} ${highCount}, ${t.nearbyAlerts.underWatch} ${watchCount}, ${t.nearbyAlerts.noRisk} ${healthyCount}.`;
+  useRegisterListen(listenScript);
 
   return (
-    <div className="flex-1 flex flex-col justify-between bg-[#f8fdfe] pb-5">
+    <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
       <div>
         <ScreenHeader
           title={t.nearbyAlerts.title}
@@ -87,7 +90,7 @@ export const NearbyAlertsScreen: React.FC = () => {
                 >
                   <Popup>
                     <div className="text-xs font-bold">
-                      {language === 'te' ? farm.nameTe : farm.name}
+                      {loc(language, farm.name, farm.nameTe, farm.nameHi)}
                     </div>
                   </Popup>
                 </Marker>
@@ -176,7 +179,12 @@ export const NearbyAlertsScreen: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs font-medium text-ink">
-                  {language === 'te' ? cluster.recommendedActionTe : cluster.recommendedActionEn}
+                  {loc(
+                    language,
+                    cluster.recommendedActionEn,
+                    cluster.recommendedActionTe,
+                    cluster.recommendedActionHi
+                  )}
                 </p>
                 <div className="text-[11px] font-semibold text-ink-muted">
                   {t.nearbyAlerts.signalsLabel}: ↑ mortality ({cluster.signals.mortalityUpFarms}), ↓

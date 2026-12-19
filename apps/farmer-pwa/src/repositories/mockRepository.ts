@@ -1,4 +1,4 @@
-import { CLUSTER_RADIUS_KM, DEFAULT_FARM_CENTER, DEFAULT_FARM_ID } from '../config/constants';
+import { CLUSTER_RADIUS_KM, DEFAULT_FARM_CENTER, DEFAULT_FARM_ID, DEFAULT_POND_ID } from '../config/constants';
 import {
   DEFAULT_REMEDIES,
   generate14DayHistory,
@@ -20,7 +20,14 @@ import {
   getQueuedReports,
   removeQueuedReport,
 } from '../services/offlineQueue';
+import { runEvaluation as runBrowserEvaluation } from '../services/outbreak';
+import {
+  isSerialSupported,
+  openSerialSensor,
+  type SerialSensorHandle,
+} from '../services/serialDevice';
 import type {
+  DeviceInfo,
   Farm,
   FarmerReport,
   NearbySummary,
@@ -30,81 +37,235 @@ import type {
   RiskLevel,
 } from '../types/domain';
 
+const TICK_MS = 3000;
+const HARDWARE_STALE_MS = 30_000;
+const LIVE_BUFFER_SIZE = 1200;
+const CHART_POINTS = 160;
+
+export const SIM_DEVICES: DeviceInfo[] = [
+  {
+    id: 'node-a1',
+    name: 'AquaNode ESP32 · A1',
+    kind: 'node',
+    pondId: DEFAULT_POND_ID,
+    pondLabel: 'Pond A1',
+    firmware: 'v1.2.0',
+  },
+  {
+    id: 'node-b2',
+    name: 'AquaNode ESP32 · B2',
+    kind: 'node',
+    pondId: 'pond-B2',
+    pondLabel: 'Pond B2',
+    firmware: 'v1.2.0',
+  },
+  {
+    id: 'node-c3',
+    name: 'AquaNode ESP32 · C3',
+    kind: 'node',
+    pondId: 'pond-C3',
+    pondLabel: 'Pond C3',
+    firmware: 'v1.1.4',
+  },
+];
+
+const DEVICE_OFFSETS: Record<string, { temp: number; ph: number; tds: number; sal: number }> = {
+  'node-a1': { temp: 0, ph: 0, tds: 0, sal: 0 },
+  'node-b2': { temp: 0.7, ph: -0.18, tds: 170, sal: 1.4 },
+  'node-c3': { temp: -0.5, ph: 0.12, tds: -130, sal: -1.6 },
+};
+const NO_OFFSET = { temp: 0, ph: 0, tds: 0, sal: 0 };
+
+function downsample<T>(items: T[], max: number): T[] {
+  if (items.length <= max) return items;
+  const stride = Math.ceil(items.length / max);
+  const out = items.filter((_, i) => i % stride === 0);
+  const last = items[items.length - 1];
+  if (out[out.length - 1] !== last) out.push(last);
+  return out;
+}
+
 class MockSimulationEngine {
   farms: Farm[] = generateSeededFarms();
-  history: PondReading[] = generate14DayHistory();
   reports: FarmerReport[] = generateSeededReports(this.farms);
   clusters: OutbreakCluster[] = generateSeededClusters(this.farms);
   remedies: RemedyItem[] = DEFAULT_REMEDIES.map((r) => ({ ...r }));
 
-  demoFastMode = false;
   anomalyInjected = false;
   dataGapSimulated = false;
+
+  activeDevice: DeviceInfo = SIM_DEVICES[0];
+  private fallbackDevice: DeviceInfo = SIM_DEVICES[0];
+  private seedHistory: PondReading[] = this.buildSeed(SIM_DEVICES[0]);
+  private live: PondReading[] = [];
+  private walk = this.walkFromSeed();
+  private hardware: SerialSensorHandle | null = null;
+  private lastHardwareAt = 0;
   private listeners = new Set<(r: PondReading) => void>();
+  private deviceListeners = new Set<(d: DeviceInfo) => void>();
   private timerId: number | null = null;
 
   constructor() {
     this.startTicker();
   }
 
+  private buildSeed(device: DeviceInfo): PondReading[] {
+    const off = DEVICE_OFFSETS[device.id] ?? NO_OFFSET;
+    return generate14DayHistory(DEFAULT_FARM_ID, device.pondId).map((r) => ({
+      ...r,
+      deviceId: device.id,
+      temperature: Number((r.temperature + off.temp).toFixed(1)),
+      ph: Number((r.ph + off.ph).toFixed(2)),
+      tds: Math.round(r.tds + off.tds),
+      salinity: Number((r.salinity + off.sal).toFixed(1)),
+    }));
+  }
+
+  private walkFromSeed() {
+    const last = this.seedHistory[this.seedHistory.length - 1];
+    return { temp: last.temperature, ph: last.ph, tds: last.tds, sal: last.salinity };
+  }
+
   private startTicker() {
     if (typeof window === 'undefined') return;
     if (this.timerId !== null) window.clearInterval(this.timerId);
-    const intervalMs = this.demoFastMode ? 2000 : 60000;
-    this.timerId = window.setInterval(() => this.emitTick(), intervalMs);
+    this.timerId = window.setInterval(() => this.emitTick(), TICK_MS);
   }
 
-  setDemoFastMode(enabled: boolean) {
-    this.demoFastMode = enabled;
-    this.startTicker();
+  latest(): PondReading {
+    return this.live[this.live.length - 1] ?? this.seedHistory[this.seedHistory.length - 1];
+  }
+
+  history(hours: number): PondReading[] {
+    const cutoff = Date.now() - hours * 3600 * 1000;
+    const liveStart = this.live.length ? new Date(this.live[0].timestamp).getTime() : Infinity;
+    const merged = [
+      ...this.seedHistory.filter((r) => {
+        const t = new Date(r.timestamp).getTime();
+        return t >= cutoff && t < liveStart;
+      }),
+      ...this.live.filter((r) => new Date(r.timestamp).getTime() >= cutoff),
+    ];
+    return downsample(merged, CHART_POINTS);
   }
 
   injectAnomaly(enabled: boolean) {
     this.anomalyInjected = enabled;
-    this.emitTick();
+    this.emitTick(true);
   }
 
-  emitTick() {
-    const prev = this.history[this.history.length - 1];
+  private publish(reading: PondReading) {
+    this.live = [...this.live.slice(-(LIVE_BUFFER_SIZE - 1)), reading];
+    this.listeners.forEach((cb) => cb(reading));
+  }
+
+  emitTick(force = false) {
+    if (!force && this.hardware && Date.now() - this.lastHardwareAt < HARDWARE_STALE_MS) return;
     const now = new Date();
     const hour = now.getHours() + now.getMinutes() / 60;
     const diurnal = Math.sin(((hour - 6) / 24) * Math.PI * 2);
     const jitter = (scale: number) => (Math.random() - 0.5) * scale;
+    const off = DEVICE_OFFSETS[this.activeDevice.id] ?? NO_OFFSET;
 
-    let temp = Number((28.5 + diurnal * 0.9 + jitter(0.25)).toFixed(1));
-    let ph = Number((7.8 + diurnal * 0.12 + jitter(0.06)).toFixed(2));
-    let tds = Math.round(prev.tds + jitter(18));
-    let salinity = Number((18.5 + jitter(0.25)).toFixed(1));
+    const target = this.anomalyInjected
+      ? { temp: 33.4, ph: 6.95, tds: 2180, sal: 27.2 }
+      : {
+          temp: 28.5 + off.temp + diurnal * 0.9,
+          ph: 7.8 + off.ph + diurnal * 0.12,
+          tds: 1240 + off.tds,
+          sal: 18.5 + off.sal,
+        };
+    const pull = this.anomalyInjected ? 0.4 : 0.15;
+    const w = this.walk;
+    w.temp += (target.temp - w.temp) * pull + jitter(0.16);
+    w.ph += (target.ph - w.ph) * pull + jitter(0.04);
+    w.tds += (target.tds - w.tds) * pull + jitter(22);
+    w.sal += (target.sal - w.sal) * pull + jitter(0.22);
 
-    if (this.anomalyInjected) {
-      temp = Number((33.4 + jitter(0.3)).toFixed(1));
-      ph = Number((6.95 + jitter(0.08)).toFixed(2));
-      tds = Math.round(2180 + jitter(30));
-      salinity = Number((27.2 + jitter(0.4)).toFixed(1));
-    }
-
-    const next: PondReading = {
+    this.publish({
       id: `rd-${Date.now()}`,
-      farmId: prev.farmId,
-      pondId: prev.pondId,
+      farmId: DEFAULT_FARM_ID,
+      pondId: this.activeDevice.pondId,
       timestamp: now.toISOString(),
-      temperature: temp,
-      ph,
-      tds: Math.max(600, tds),
-      salinity: Math.max(5, salinity),
+      temperature: Number(w.temp.toFixed(1)),
+      ph: Number(w.ph.toFixed(2)),
+      tds: Math.max(600, Math.round(w.tds)),
+      salinity: Math.max(5, Number(w.sal.toFixed(1))),
       turbidity: Number((26 + jitter(3)).toFixed(1)),
       dissolvedOxygen: Number((this.anomalyInjected ? 3.4 : 5.7 + jitter(0.2)).toFixed(2)),
       simulated: true,
-    };
+      deviceId: this.activeDevice.id,
+    });
+  }
 
-    this.history = [...this.history.slice(-400), next];
-    this.listeners.forEach((cb) => cb(next));
+  private async releaseHardware() {
+    const handle = this.hardware;
+    this.hardware = null;
+    await handle?.close();
+  }
+
+  async connectDevice(deviceId: string): Promise<DeviceInfo> {
+    const device = SIM_DEVICES.find((d) => d.id === deviceId);
+    if (!device) throw new Error(`Unknown device ${deviceId}`);
+    await new Promise((r) => setTimeout(r, 900));
+    await this.releaseHardware();
+    this.activeDevice = device;
+    this.fallbackDevice = device;
+    this.seedHistory = this.buildSeed(device);
+    this.live = [];
+    this.walk = this.walkFromSeed();
+    this.emitTick(true);
+    this.deviceListeners.forEach((cb) => cb(device));
+    return device;
+  }
+
+  async connectUsbSensor(): Promise<DeviceInfo> {
+    if (!isSerialSupported()) throw new Error('Web Serial is not supported in this browser');
+    const usbDevice: DeviceInfo = {
+      id: 'usb-serial',
+      name: 'USB sensor node',
+      kind: 'usb',
+      pondId: this.activeDevice.pondId,
+      pondLabel: this.activeDevice.pondLabel,
+    };
+    const handle = await openSerialSensor(
+      (sample) => {
+        this.lastHardwareAt = Date.now();
+        this.publish({
+          id: `hw-${Date.now()}`,
+          farmId: DEFAULT_FARM_ID,
+          pondId: usbDevice.pondId,
+          timestamp: new Date().toISOString(),
+          ...sample,
+          simulated: false,
+          deviceId: usbDevice.id,
+        });
+      },
+      () => {
+        this.hardware = null;
+        this.activeDevice = this.fallbackDevice;
+        this.deviceListeners.forEach((cb) => cb(this.fallbackDevice));
+      }
+    );
+    await this.releaseHardware();
+    this.hardware = handle;
+    this.lastHardwareAt = 0;
+    this.activeDevice = usbDevice;
+    this.deviceListeners.forEach((cb) => cb(usbDevice));
+    return usbDevice;
   }
 
   subscribe(cb: (r: PondReading) => void): () => void {
     this.listeners.add(cb);
     return () => {
       this.listeners.delete(cb);
+    };
+  }
+
+  subscribeDevice(cb: (d: DeviceInfo) => void): () => void {
+    this.deviceListeners.add(cb);
+    return () => {
+      this.deviceListeners.delete(cb);
     };
   }
 }
@@ -114,20 +275,34 @@ export function createMockRepositories(): AquaSentryRepositories {
 
   const ponds: PondRepository = {
     async getLatestReading() {
-      return engine.history[engine.history.length - 1];
+      return engine.latest();
     },
     async getReadingHistory(_farmId, _pondId, hours) {
-      const cutoff = Date.now() - hours * 3600 * 1000;
-      return engine.history.filter((r) => new Date(r.timestamp).getTime() >= cutoff);
+      return engine.history(hours);
     },
     subscribeLatestReading(_farmId, _pondId, cb) {
       return engine.subscribe(cb);
     },
-    setDemoFastMode(enabled) {
-      engine.setDemoFastMode(enabled);
-    },
     injectAnomaly(enabled) {
       engine.injectAnomaly(enabled);
+    },
+    listDevices() {
+      return SIM_DEVICES;
+    },
+    getActiveDevice() {
+      return engine.activeDevice;
+    },
+    connectDevice(deviceId) {
+      return engine.connectDevice(deviceId);
+    },
+    connectUsbSensor() {
+      return engine.connectUsbSensor();
+    },
+    isUsbSupported() {
+      return isSerialSupported();
+    },
+    subscribeDevice(cb) {
+      return engine.subscribeDevice(cb);
     },
   };
 
@@ -230,45 +405,11 @@ export function createMockRepositories(): AquaSentryRepositories {
       engine.dataGapSimulated = enabled;
     },
     async runEvaluation(simulateGap) {
-      await new Promise((r) => setTimeout(r, 650));
-      if (simulateGap) {
-        return {
-          runs: 50,
-          detectionRate: 0.86,
-          falseAlarmRate: 0.0,
-          medianDetectionDelayHours: 14.0,
-          truePositives: 43,
-          falsePositives: 0,
-          falseNegatives: 7,
-          trueNegatives: 50,
-          series: [
-            { day: 'D1', injected: 0, detected: 0 },
-            { day: 'D4', injected: 2, detected: 2 },
-            { day: 'D7', injected: 3, detected: 2 },
-            { day: 'D10', injected: 4, detected: 4 },
-            { day: 'D14', injected: 5, detected: 4 },
-          ],
-          source: 'simulated_phase_a',
-        };
-      }
-      return {
-        runs: 50,
-        detectionRate: 0.92,
-        falseAlarmRate: 0.04,
-        medianDetectionDelayHours: 10.5,
-        truePositives: 46,
-        falsePositives: 2,
-        falseNegatives: 4,
-        trueNegatives: 48,
-        series: [
-          { day: 'D1', injected: 0, detected: 0 },
-          { day: 'D4', injected: 2, detected: 2 },
-          { day: 'D7', injected: 3, detected: 3 },
-          { day: 'D10', injected: 4, detected: 4 },
-          { day: 'D14', injected: 5, detected: 4 },
-        ],
-        source: 'simulated_phase_a',
-      };
+      // Yield once so the UI can paint its running state before the synchronous replay starts.
+      await new Promise((r) => setTimeout(r, 30));
+      return runBrowserEvaluation(
+        simulateGap ? { silentFraction: 0.3, lateReportHours: 12 } : undefined
+      );
     },
   };
 

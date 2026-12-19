@@ -29,6 +29,7 @@ export class RuleBasedHealthClassifier implements HealthClassifier {
         icon: 'water',
         textEn: 'Sudden change in water quality',
         textTe: 'నీటి నాణ్యతలో ఆకస్మిక మార్పు',
+        textHi: 'पानी की गुणवत्ता में अचानक बदलाव',
       });
     }
 
@@ -38,6 +39,7 @@ export class RuleBasedHealthClassifier implements HealthClassifier {
         icon: 'shrimp',
         textEn: 'Signs in shrimp image (match with WSSV)',
         textTe: 'రొయ్య ఫోటోలో లక్షణాలు (WSSV తో సరిపోలుతున్నాయి)',
+        textHi: 'झींगे की फ़ोटो में लक्षण (WSSV से मेल खाते हैं)',
       });
     }
 
@@ -47,6 +49,7 @@ export class RuleBasedHealthClassifier implements HealthClassifier {
         icon: 'cluster',
         textEn: `${nearbyHighRiskCount} high-risk farms within 10 km`,
         textTe: `10 కి.మీ పరిధిలో ${nearbyHighRiskCount} అధిక ప్రమాద ఫామ్‌లు`,
+        textHi: `10 किमी के भीतर ${nearbyHighRiskCount} उच्च जोखिम वाले फार्म`,
       });
     }
 
@@ -55,6 +58,7 @@ export class RuleBasedHealthClassifier implements HealthClassifier {
         icon: 'water',
         textEn: 'Water quality values within healthy range',
         textTe: 'నీటి నాణ్యత విలువలు ఆరోగ్యకరమైన పరిధిలో ఉన్నాయి',
+        textHi: 'पानी की गुणवत्ता के मान स्वस्थ सीमा में हैं',
       });
     }
 
@@ -65,19 +69,23 @@ export class RuleBasedHealthClassifier implements HealthClassifier {
     let code: DiseaseRiskAssessment['code'] = 'WSSV';
     let possibleDisease = 'White Spot Syndrome (WSSV)';
     let possibleDiseaseTe = 'వైట్ స్పాట్ సిండ్రోమ్ (WSSV)';
+    let possibleDiseaseHi = 'व्हाइट स्पॉट सिंड्रोम (WSSV)';
 
     if (hasVibrio && !signs.includes('white_spots')) {
       code = 'VIBRIO';
       possibleDisease = 'Vibriosis (Bacterial Stress)';
       possibleDiseaseTe = 'విబ్రియోసిస్ (బ్యాక్టీరియా ఒత్తిడి)';
+      possibleDiseaseHi = 'विब्रियोसिस (जीवाणु तनाव)';
     } else if (hasEms && !signs.includes('white_spots')) {
       code = 'EMS';
       possibleDisease = 'Acute Hepatopancreatic Necrosis (AHPND / EMS)';
       possibleDiseaseTe = 'హెపాటోపాంక్రియాటిక్ నెక్రోసిస్ (EMS)';
+      possibleDiseaseHi = 'हेपेटोपैंक्रियाटिक नेक्रोसिस (AHPND / EMS)';
     } else if (score < 40) {
       code = 'LOW_STRESS';
       possibleDisease = 'Mild Environmental Stress';
       possibleDiseaseTe = 'స్వల్ప పర్యావరణ ఒత్తిడి';
+      possibleDiseaseHi = 'हल्का पर्यावरणीय तनाव';
     }
 
     const clamped = Math.min(98, score);
@@ -86,6 +94,7 @@ export class RuleBasedHealthClassifier implements HealthClassifier {
     return {
       possibleDisease,
       possibleDiseaseTe,
+      possibleDiseaseHi,
       code,
       riskLevel,
       score: clamped,

@@ -1,4 +1,4 @@
-export type Language = 'en' | 'te';
+export type Language = 'en' | 'te' | 'hi';
 
 export type RiskLevel = 'healthy' | 'watch' | 'high';
 
@@ -30,16 +30,29 @@ export interface PondReading {
   turbidity?: number; // NTU
   dissolvedOxygen?: number; // mg/L
   simulated?: boolean;
+  deviceId?: string;
+}
+
+export interface DeviceInfo {
+  id: string;
+  name: string;
+  kind: 'node' | 'usb';
+  pondId: string;
+  pondLabel: string;
+  firmware?: string;
 }
 
 export interface Farm {
   id: string;
   name: string;
   nameTe: string;
+  nameHi?: string;
   ownerName: string;
   ownerNameTe: string;
+  ownerNameHi?: string;
   village: string;
   villageTe: string;
+  villageHi?: string;
   location: GeoPoint;
   pondCount: number;
   riskLevel: RiskLevel;
@@ -70,6 +83,7 @@ export interface FarmerReport {
 export interface DiseaseRiskAssessment {
   possibleDisease: string;
   possibleDiseaseTe: string;
+  possibleDiseaseHi?: string;
   code: 'WSSV' | 'EMS' | 'VIBRIO' | 'LOW_STRESS';
   riskLevel: RiskLevel;
   score: number; // 0..100
@@ -77,9 +91,20 @@ export interface DiseaseRiskAssessment {
     icon: 'water' | 'shrimp' | 'cluster' | 'feed';
     textEn: string;
     textTe: string;
+    textHi?: string;
   }>;
   modelSource: 'rule_fusion' | 'image_adapter';
   imageThumbnail?: string;
+}
+
+export type SignalKind = 'mortality' | 'feeding' | 'ph' | 'temperature';
+
+export interface ClusterFarmDetail {
+  farmId: string;
+  name: string;
+  nameTe: string;
+  nameHi: string;
+  signals: SignalKind[];
 }
 
 export interface OutbreakCluster {
@@ -98,6 +123,8 @@ export interface OutbreakCluster {
   };
   recommendedActionEn: string;
   recommendedActionTe: string;
+  recommendedActionHi?: string;
+  contributingFarms?: ClusterFarmDetail[];
   confidence: 'high' | 'medium' | 'reduced_data_gap';
 }
 
@@ -116,6 +143,8 @@ export interface RemedyItem {
   titleTe: string;
   subtitleEn: string;
   subtitleTe: string;
+  titleHi?: string;
+  subtitleHi?: string;
   imageKind: 'water' | 'feed' | 'aeration' | 'biosecurity';
   done: boolean;
 }
@@ -134,5 +163,16 @@ export interface EvaluationMetrics {
     injected: number;
     detected: number;
   }>;
-  source: 'simulated_phase_a' | 'analytics_api';
+  source: 'simulated_phase_a' | 'analytics_api' | 'browser_st_dbscan';
+  params?: {
+    spatialEpsKm: number;
+    temporalEpsHours: number;
+    minSamples: number;
+    minDistinctFarms: number;
+  };
+  delayHoursSamples?: number[];
+  positiveRuns?: number;
+  negativeRuns?: number;
+  silentFraction?: number;
+  lateReportHours?: number;
 }

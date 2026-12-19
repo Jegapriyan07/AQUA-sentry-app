@@ -24,10 +24,99 @@
   --as-risk-accent: #d9383a;
   --as-risk-text: #991b1b;
 
-  --as-canvas: #eef6f8;
+  --as-canvas: #eaf5ef;
   --as-surface: #ffffff;
   --as-ink: #132a2e;
   --as-ink-muted: #516b70;
+
+  --as-paper: #f2faf5;
+  --as-paper-hi: #f8fcf9;
+  --as-paper-deep: #d9efe2;
+  --as-canvas-a: #e3f3ea;
+  --as-canvas-b: #f3faf6;
+  --as-canvas-c: #d5ece2;
+}
+
+:root[data-bg='aqua'] {
+  --as-canvas: #eef6f8;
+  --as-paper: #f8fdfe;
+  --as-paper-hi: #f3fcfd;
+  --as-paper-deep: #dff3f7;
+  --as-canvas-a: #e7f5f7;
+  --as-canvas-b: #f2fafb;
+  --as-canvas-c: #d9eff4;
+}
+
+:root[data-bg='sand'] {
+  --as-canvas: #f5efe3;
+  --as-paper: #fbf6ec;
+  --as-paper-hi: #fdfaf3;
+  --as-paper-deep: #efe3cb;
+  --as-canvas-a: #f3ead8;
+  --as-canvas-b: #fbf7ee;
+  --as-canvas-c: #ebdfc6;
+}
+
+:root[data-bg='paper'] {
+  --as-canvas: #f4f6f7;
+  --as-paper: #ffffff;
+  --as-paper-hi: #ffffff;
+  --as-paper-deep: #eef2f3;
+  --as-canvas-a: #f1f4f5;
+  --as-canvas-b: #fbfcfc;
+  --as-canvas-c: #e8eded;
+}
+
+:root[data-contrast='high'] {
+  --as-ink: #000000;
+  --as-ink-muted: #1b2b2e;
+  --as-teal-deep: #00403f;
+  --as-teal-action: #00666b;
+  --as-teal-mid: #00594d;
+  --as-healthy-text: #0b4a22;
+  --as-watch-text: #5a2a00;
+  --as-risk-text: #6b0a0a;
+}
+
+:root[data-contrast='high'] .shadow-card {
+  box-shadow: 0 0 0 2px var(--as-ink);
+}
+
+:root[data-contrast='high'] .btn-listen-pill {
+  background: #00403f;
+}
+
+:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.app-canvas {
+  background: linear-gradient(
+    135deg,
+    var(--as-canvas-a) 0%,
+    var(--as-canvas-b) 50%,
+    var(--as-canvas-c) 100%
+  );
+}
+
+.home-bg {
+  background: linear-gradient(
+    180deg,
+    var(--as-paper-hi) 0%,
+    var(--as-paper) 45%,
+    var(--as-paper-deep) 100%
+  );
 }
 
 * {
@@ -35,9 +124,9 @@
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', system-ui, sans-serif;
-  background-color: var(--as-canvas);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
   color: var(--as-ink);
+  background-color: var(--as-canvas);
   margin: 0;
 }
 
@@ -64,6 +153,47 @@ body {
 /* Soft aqua hero card gradient matching Tap & Speak */
 .hero-voice-card {
   background: linear-gradient(145deg, #d7f0f5 0%, #bfe6ee 52%, #cbeaf1 100%);
+}
+
+/* Idle nudge: screen fades out, Listen button pops out */
+@keyframes idle-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes idle-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.08);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes idle-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(3, 141, 147, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgba(3, 141, 147, 0);
+  }
+}
+.idle-nudge {
+  animation: idle-fade-in 0.7s ease-out both;
+}
+.idle-nudge-text {
+  animation: idle-fade-in 0.5s ease-out 0.5s both;
+}
+.idle-nudge-pop {
+  animation: idle-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.7s both,
+    idle-pulse 1.5s ease-out 1.3s infinite;
 }
 
 /* Leaflet map container overrides */
