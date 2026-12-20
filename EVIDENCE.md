@@ -1,0 +1,40 @@
+# Phase-2 Requirement Satisfaction Evidence
+
+This index follows the requirement IDs, points, and checkpoints in the [README requirement map](./README.md#phase-2-requirement-map). The primary evidence is the implementation, tests, and recorded results for each requirement—not the demo sequence.
+
+**Evidence status:** Requirement-to-source and test mappings are identified below. Screenshots, a saved video, and a retained full-suite test log are still pending. Do not mark a requirement as verified solely because its implementation file exists. The README's outbreak metrics are synthetic results, not field-accuracy evidence.
+
+Save screenshots in `docs/evidence/screenshots/`, the recording in `docs/evidence/`, and the actual test-run output in `docs/evidence/`. Replace each **Pending** marker with the saved evidence link after capture.
+
+| Requirement | Satisfaction criteria (README) | Implementation and verification references | Evidence to retain | Status |
+| --- | --- | --- | --- | --- |
+| **R1 — Farmer reporting + water-quality node** · **10 pts** · MC-2 | Submit mortality, feeding and signs with photo or voice in Telugu; show farm-scoped reports/trends and pH, temperature and TDS readings. Device sampling is every 60 seconds. | [ReportScreen.tsx](./apps/farmer-pwa/src/pages/ReportScreen.tsx), [FarmViewScreen.tsx](./apps/farmer-pwa/src/pages/FarmViewScreen.tsx), [DeviceBar.tsx](./apps/farmer-pwa/src/components/DeviceBar.tsx), [main.cpp](./firmware/esp32-node/src/main.cpp); [workflow.test.js](./firebase/functions/workflow.test.js) covers report/media and reading validation; [workflow.integration.js](./firebase/functions/workflow.integration.js) covers telemetry ingest and latency. | **Pending:** `docs/evidence/screenshots/R1-report-farm-view-readings.png`; record the report, farm view, and sensor values. State whether readings are physical or simulated. | Mapped; runtime/demo evidence pending. |
+| **R2 — Spatio-temporal detection + evaluation** · **9 pts** · MC-2 | Detect abnormal farms in a shared time window, show contributing farms/signals, held-out evaluation, and no false alerts from missing/late reports. README reports 98% held-out detection and 0% false alarms on synthetic data. | [clustering.py](./analytics/aquasentry_analytics/clustering.py), [evaluate.py](./analytics/evaluate.py), [OfficerConsoleScreen.tsx](./apps/farmer-pwa/src/pages/OfficerConsoleScreen.tsx), [evaluation.md](./docs/evaluation.md); [test_analytics.py](./analytics/tests/test_analytics.py) covers detection, gaps, authenticated APIs, and 500-event performance; [outbreak.test.ts](./apps/farmer-pwa/src/test/outbreak.test.ts) covers held-out targets and late/silent reports. | **Pending:** `docs/evidence/screenshots/R2-cluster-contributors-evaluation.png`; retain the evaluation/test output and label the metrics as synthetic. | Mapped; evaluation output/demo evidence pending. |
+| **R3 — Investigator workflow + advisory** · **7 pts** · MC-3 | Prioritize/map clusters; assign a visit, record lab results, close a case, send a Telugu advisory within 5 km, and export case history to CSV. | [OfficerConsoleScreen.tsx](./apps/farmer-pwa/src/pages/OfficerConsoleScreen.tsx), [workflow.js](./firebase/functions/workflow.js); [workflow.test.js](./firebase/functions/workflow.test.js) validates actions and CSV; [workflow.integration.js](./firebase/functions/workflow.integration.js) exercises the end-to-end emulator workflow and nearby advisory delivery. | **Pending:** `docs/evidence/screenshots/R3-case-advisory-export.png`; retain emulator integration-test output. | Mapped; emulator/demo evidence pending. |
+| **R4 — Role access + privacy** · **7 pts** · MC-3 | Verify farmer/officer/admin roles on the server; demonstrate wrong-role 403, rate-limit 429, admin audit, server-side secrets, and privacy-safe responses. | [index.js](./firebase/functions/index.js), [App.tsx](./apps/farmer-pwa/src/App.tsx), [firestore.rules](./firebase/firestore.rules), [storage.rules](./firebase/storage.rules); [auth.test.ts](./apps/farmer-pwa/src/test/auth.test.ts), [rules.test.ts](./apps/farmer-pwa/src/test/rules.test.ts), and [workflow.integration.js](./firebase/functions/workflow.integration.js) cover role matching, scoped access, denial, audit, and rate limiting. | **Pending:** `docs/evidence/screenshots/R4-role-denial-admin-audit.png`; use emulator accounts, hide tokens, and avoid exposing farm locations. | Mapped; security-test/demo evidence pending. |
+| **R5 — Telugu/Hindi + accessibility** · **5 pts** · MC-4 | Show language switching, selected-language speech for key alerts, no horizontal overflow at 360 px, accessibility score >=90, and replayable onboarding of at most five steps. | [translations.ts](./apps/farmer-pwa/src/i18n/translations.ts), [LanguagePicker.tsx](./apps/farmer-pwa/src/components/LanguagePicker.tsx), [FarmerWalkthrough.tsx](./apps/farmer-pwa/src/components/FarmerWalkthrough.tsx), [A11yPanel.tsx](./apps/farmer-pwa/src/components/A11yPanel.tsx); [domain.test.ts](./apps/farmer-pwa/src/test/domain.test.ts) covers language/voice behavior; [run-tests.ps1](./run-tests.ps1) runs the 360 px Lighthouse audit. | **Pending:** `docs/evidence/screenshots/R5-telugu-360px-accessibility.png`; retain the actual Lighthouse result and show the responsive screen. | Mapped; audit/demo evidence pending. |
+| **NFR — Performance, tests + one-command setup** · **4 pts** · MC-4 | Detect over 500 farms under 5 seconds; sensor ingest under 10 seconds; analytics coverage >=60% with integration tests; show Docker Compose setup. | [run-tests.ps1](./run-tests.ps1) runs PWA tests/build, analytics tests with a 60% coverage floor, Functions unit/integration tests, and Lighthouse; [test_analytics.py](./analytics/tests/test_analytics.py) checks the 500-event performance threshold; [workflow.integration.js](./firebase/functions/workflow.integration.js) checks telemetry latency; [docker-compose.yml](./docker-compose.yml) defines local services. | **Pending:** `docs/evidence/screenshots/NFR-test-results-quickstart.png`; save the actual passing test output and show `docker compose up --build`. | Mapped; full test-run/setup evidence pending. |
+| **Total** | **42 points** |  |  |  |
+
+## Six-minute recording allocation
+
+This is a way to capture the requirements in one video; it is supplementary to the source and test evidence above. It reserves **exactly five minutes (00:30–05:30) for software** and one minute for the introduction and hardware/closing segment.
+
+| Video time | Segment | Requirement evidence |
+| --- | --- | --- |
+| 00:00–00:30 | Introduce AquaSentry and its architecture. | Context only; not a substitute for requirement evidence. |
+| 00:30–01:25 | Telugu onboarding and farmer report with photo/voice; show farm-scoped saved report. | R1, R5 |
+| 01:25–01:55 | Show timestamped pH, temperature, and TDS readings. | R1 |
+| 01:55–02:45 | Show prioritized cluster, contributors, held-out metrics, and missing/late-report behavior. | R2 |
+| 02:45–03:50 | Assign visit, record lab result, close case, send nearby Telugu advisory, export CSV. | R3 |
+| 03:50–04:35 | Show admin audit, farmer denial (403), and rate-limit response (429). | R4 |
+| 04:35–05:05 | Show the 360 px layout, selected-language speech, and replayable onboarding. | R5 |
+| 05:05–05:30 | Show test results and local quickstart. | NFR |
+| 05:30–06:00 | Show the physical sensor if available; otherwise clearly identify simulator data, then close. | Hardware context for R1; disclose simulation honestly. |
+
+## Evidence completion checklist
+
+- [ ] Run `.\run-tests.ps1` from the repository root and retain its actual output; record the Lighthouse score and test results, not just the command.
+- [ ] Capture the requirement screenshots listed above using emulator/test data.
+- [ ] Record the six-minute demo and update this file with its saved path and final timestamps.
+- [ ] Label simulated sensor data and synthetic evaluation results accurately; do not claim field validation or physical hardware operation unless demonstrated.

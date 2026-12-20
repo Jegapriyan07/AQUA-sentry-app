@@ -8,6 +8,7 @@ import { WeatherScreen } from './pages/WeatherScreen';
 import { HealthResultScreen } from './pages/HealthResultScreen';
 import { HomeScreen } from './pages/HomeScreen';
 import { LoginScreen } from './pages/LoginScreen';
+import { AdminDashboardScreen } from './pages/AdminDashboardScreen';
 import { NearbyAlertsScreen } from './pages/NearbyAlertsScreen';
 import { OfficerConsoleScreen } from './pages/OfficerConsoleScreen';
 import { PondStatusScreen } from './pages/PondStatusScreen';
@@ -16,6 +17,7 @@ import { ReportScreen } from './pages/ReportScreen';
 import { getRepositories } from './repositories';
 import type { AppRole } from './repositories/types';
 import { useAppStore } from './store/useAppStore';
+import { setSafeRanges } from './config/constants';
 
 const RequireRole: React.FC<{
   ready: boolean;
@@ -53,6 +55,24 @@ const AppRoutes: React.FC = () => {
     return initListeners();
   }, [initListeners, role]);
 
+  useEffect(() => {
+    if (!role) return;
+    let active = true;
+    void repositories.adminSettings.getSettings().then(
+      (settings) => {
+        if (active) setSafeRanges(settings.waterQualityRanges);
+      },
+      (error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('Could not load admin settings.', message);
+        if (active) showToast(`Could not load admin settings: ${message}`);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [repositories, role, showToast]);
+
   const signOut = async () => {
     try {
       await repositories.auth.signOut();
@@ -67,9 +87,11 @@ const AppRoutes: React.FC = () => {
     ? <RequireRole ready={false} role={null} allowed={[]} />
     : role === 'farmer'
       ? <HomeScreen />
-      : role
-        ? <Navigate to="/officer" replace />
-        : <Navigate to="/login" replace />;
+      : role === 'admin'
+        ? <Navigate to="/admin" replace />
+        : role === 'officer'
+          ? <Navigate to="/officer" replace />
+          : <Navigate to="/login" replace />;
 
   return (
     <PhoneShell role={role} onSignOut={() => void signOut()}>
@@ -80,7 +102,7 @@ const AppRoutes: React.FC = () => {
             !authReady ? (
               <RequireRole ready={false} role={null} allowed={[]} />
             ) : role ? (
-              <Navigate to={role === 'farmer' ? '/' : '/officer'} replace />
+              <Navigate to={role === 'farmer' ? '/' : role === 'admin' ? '/admin' : '/officer'} replace />
             ) : (
               <LoginScreen />
             )
@@ -103,6 +125,9 @@ const AppRoutes: React.FC = () => {
             path="/officer"
             element={<OfficerConsoleScreen role={role === 'admin' ? 'admin' : 'officer'} />}
           />
+        </Route>
+        <Route element={<RequireRole ready={authReady} role={role} allowed={['admin']} />}>
+          <Route path="/admin" element={<AdminDashboardScreen />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

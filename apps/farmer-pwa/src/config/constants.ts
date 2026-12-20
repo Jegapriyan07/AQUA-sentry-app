@@ -9,8 +9,29 @@ export const SAFE_RANGES = {
 
 export type MetricKey = keyof typeof SAFE_RANGES;
 
+export type SafeRangeSettings = Record<MetricKey, { min: number; max: number; warnMargin: number }>;
+
+let activeSafeRanges: Record<
+  MetricKey,
+  { min: number; max: number; warnMargin: number; unit: string }
+> = {
+  temperature: { ...SAFE_RANGES.temperature },
+  ph: { ...SAFE_RANGES.ph },
+  tds: { ...SAFE_RANGES.tds },
+  salinity: { ...SAFE_RANGES.salinity },
+};
+
+export function setSafeRanges(ranges: SafeRangeSettings): void {
+  activeSafeRanges = {
+    temperature: { ...ranges.temperature, unit: SAFE_RANGES.temperature.unit },
+    ph: { ...ranges.ph, unit: SAFE_RANGES.ph.unit },
+    tds: { ...ranges.tds, unit: SAFE_RANGES.tds.unit },
+    salinity: { ...ranges.salinity, unit: SAFE_RANGES.salinity.unit },
+  };
+}
+
 export function getMetricStatus(key: MetricKey, value: number): RiskLevel {
-  const cfg = SAFE_RANGES[key];
+  const cfg = activeSafeRanges[key];
   if (value >= cfg.min && value <= cfg.max) return 'healthy';
   if (value >= cfg.min - cfg.warnMargin && value <= cfg.max + cfg.warnMargin) {
     return 'watch';

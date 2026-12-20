@@ -17,6 +17,7 @@ import type {
   PondRepository,
   ReportRepository,
 } from './types';
+import { DEFAULT_ADMIN_SETTINGS, validateAdminSettings } from '../services/adminSettings';
 import { RuleBasedHealthClassifier } from '../services/classifier';
 import {
   enqueueOfflineReport,
@@ -491,6 +492,18 @@ export function createMockRepositories(): AquaSentryRepositories {
       return workflowUnavailable();
     },
   };
+  const adminSettings = {
+    async getSettings() {
+      const saved = window.localStorage.getItem('aquasentry_admin_settings');
+      return saved ? validateAdminSettings(JSON.parse(saved)) : DEFAULT_ADMIN_SETTINGS;
+    },
+    async saveSettings(settings: Parameters<typeof validateAdminSettings>[0]) {
+      window.localStorage.setItem(
+        'aquasentry_admin_settings',
+        JSON.stringify(validateAdminSettings(settings))
+      );
+    },
+  };
 
   return {
     auth,
@@ -499,6 +512,7 @@ export function createMockRepositories(): AquaSentryRepositories {
     alerts,
     clusters,
     workflow,
+    adminSettings,
     classifier: new RuleBasedHealthClassifier(),
     mode: 'mock',
   };

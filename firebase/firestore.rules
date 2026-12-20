@@ -67,6 +67,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /appConfig/{configId} {
+      allow read: if isSignedIn();
+      allow create, update: if hasRole('admin') && configId == 'public';
+      allow delete: if false;
+    }
+
     match /advisories/{advisoryId} {
       allow read: if isOfficerOrAdmin();
       allow write: if false;

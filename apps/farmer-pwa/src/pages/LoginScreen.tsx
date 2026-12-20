@@ -46,7 +46,7 @@ export const LoginScreen: React.FC = () => {
     try {
       const role = await repositories.auth.signIn(loginEmail, loginPassword, roleToUse);
       setPassword('');
-      navigate(role === 'farmer' ? '/' : '/officer', { replace: true });
+      navigate(role === 'farmer' ? '/' : role === 'admin' ? '/admin' : '/officer', { replace: true });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {

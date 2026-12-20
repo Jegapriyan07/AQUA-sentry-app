@@ -10,6 +10,7 @@ import type {
   RemedyItem,
   ShrimpSign,
 } from '../types/domain';
+import type { AdminSettings } from '../services/adminSettings';
 
 export interface PondRepository {
   getLatestReading(farmId: string, pondId: string): Promise<PondReading>;
@@ -66,6 +67,11 @@ export interface AuthRepository {
   signOut(): Promise<void>;
 }
 
+export interface AdminSettingsRepository {
+  getSettings(): Promise<AdminSettings>;
+  saveSettings(settings: AdminSettings): Promise<void>;
+}
+
 export interface OfficerWorkflowRepository {
   getClusters(): Promise<OutbreakCluster[]>;
   assignVisit(clusterId: string, assignedTo: string, visitAt: string): Promise<void>;
@@ -92,6 +98,7 @@ export interface AquaSentryRepositories {
   alerts: AlertRepository;
   clusters: ClusterRepository;
   workflow: OfficerWorkflowRepository;
+  adminSettings: AdminSettingsRepository;
   classifier: HealthClassifier;
   mode: 'mock' | 'firebase';
 }

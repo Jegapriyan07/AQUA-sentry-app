@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Sprout } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { loc } from '../i18n/localize';
+import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
 import type { Language } from '../types/domain';
 
@@ -81,6 +83,24 @@ export const FarmInsightsScreen: React.FC = () => {
   const t = COPY[language];
   const [quotes, setQuotes] = useState<Record<QuoteKey, number>>(readQuotes);
   const [saveError, setSaveError] = useState(false);
+  const [publishedRate, setPublishedRate] = useState<number | null>(null);
+  const [publishedRateError, setPublishedRateError] = useState('');
+  React.useEffect(() => {
+    let active = true;
+    void getRepositories().adminSettings.getSettings().then(
+      (settings) => {
+        if (active) setPublishedRate(settings.marketRatePerKg);
+      },
+      (error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('Could not load published market rate.', message);
+        if (active) setPublishedRateError(message);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
   const listenText = [
     t.title,
     t.note,
@@ -110,6 +130,19 @@ export const FarmInsightsScreen: React.FC = () => {
             <h2 id="investment-heading" className="text-[16px] font-extrabold text-ink">{t.title}</h2>
           </div>
           <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">{t.note}</p>
+
+          <div className="mt-4 rounded-xl border border-healthy-accent/20 bg-healthy-bg px-3 py-3">
+            <p className="text-[12px] font-bold text-healthy-text">
+              {loc(language, 'Administrator-published reference rate', 'నిర్వాహకుడు ప్రచురించిన సూచన ధర', 'प्रशासक द्वारा प्रकाशित संदर्भ भाव')}
+            </p>
+            {publishedRate !== null ? (
+              <p className="mt-1 text-xl font-extrabold text-healthy-text">₹{publishedRate} {t.perKg}</p>
+            ) : publishedRateError ? (
+              <p role="alert" className="mt-1 text-xs font-semibold text-risk-text">{publishedRateError}</p>
+            ) : (
+              <p role="status" className="mt-1 text-xs text-ink-muted">{loc(language, 'Loading reference rate…', 'సూచన ధర లోడ్ అవుతోంది…', 'संदर्भ भाव लोड हो रहा है…')}</p>
+            )}
+          </div>
 
           <div className="mt-4 space-y-2">
             {QUOTE_KEYS.map((key) => (

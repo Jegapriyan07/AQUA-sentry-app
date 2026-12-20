@@ -36,6 +36,7 @@ describe('R2 outbreak detection (ST-DBSCAN)', () => {
     const cluster = snap.clusters[0];
     expect(cluster.contributingFarmIds.length).toBeGreaterThanOrEqual(3);
     expect(cluster.contributingFarms?.every((f) => f.signals.length > 0)).toBe(true);
+    expect(snapshotAtDay(scen, 4).clusters).toHaveLength(0);
     expect(snapshotAtDay(scen, 3).clusters).toHaveLength(0);
   });
 

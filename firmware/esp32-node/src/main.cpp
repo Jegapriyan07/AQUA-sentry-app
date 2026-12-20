@@ -12,7 +12,7 @@
  *  - Per-device X-Device-Token authentication for HTTPS or broker credentials for MQTT
  *  - NTP UTC timestamp synchronization (pool.ntp.org)
  *  - Local circular ring buffer (up to 120 offline readings in NVS/RAM) with backlog flush
- *  - Interactive Serial calibration commands: CAL_PH_7, CAL_PH_4, CAL_TDS_1413, STATUS
+ *  - Serial commands for MQTT broker/port and sensor calibration
  */
 
 #include <Arduino.h>
@@ -25,6 +25,7 @@
 #include <ArduinoJson.h>
 #include <time.h>
 #include <MQTT.h>
+#include <stdlib.h>
 
 #if __has_include("mqtt_secrets.h")
 #include "mqtt_secrets.h"
@@ -89,6 +90,8 @@ DallasTemperature tempSensors(&oneWire);
 Preferences prefs;
 WiFiClient mqttNetwork;
 MQTTClient mqttClient(1024);
+String mqttHost;
+uint16_t mqttPort = 1883;
 
 struct PondPayload {
   char timestamp[32];
@@ -110,6 +113,15 @@ float phVoltage4 = 2.03f;
 float tdsKFactor = 1.00f;
 unsigned long lastSampleMs = 0;
 unsigned long lastMqttAttemptMs = 0;
+
+void onMqttMessage(String& topic, String& payload);
+
+void configureMqttClient() {
+  if (mqttHost.length() == 0) return;
+  mqttClient.begin(mqttHost.c_str(), mqttPort, mqttNetwork);
+  mqttClient.setOptions(60, true, 1000);
+  mqttClient.onMessage(onMqttMessage);
+}
 
 float readAdcVoltage(int pin, int samples = 16) {
   long sum = 0;
@@ -182,7 +194,7 @@ void onMqttMessage(String& topic, String& payload) {
 }
 
 bool ensureMqttConnected() {
-#if MQTT_ENABLED
+  if (mqttHost.length() == 0) return false;
   if (WiFi.status() != WL_CONNECTED) return false;
   if (mqttClient.connected()) return true;
   if (millis() - lastMqttAttemptMs < 5000UL) return false;
@@ -205,20 +217,18 @@ bool ensureMqttConnected() {
   }
   Serial.printf("[MQTT] Connected; subscribed QoS 1: %s\n", MQTT_SUBSCRIBE_TOPIC);
   return true;
-#else
-  return false;
-#endif
 }
 
 bool postPayload(const PondPayload& item) {
   if (WiFi.status() != WL_CONNECTED) return false;
 
-#if MQTT_ENABLED
-  if (!ensureMqttConnected()) return false;
-  const String topic = String("aquasentry/") + FARM_ID + "/" + POND_ID + "/telemetry";
-  const String body = serializePayload(item);
-  return mqttClient.publish(topic, body, false, 1);
-#else
+  if (mqttHost.length() > 0) {
+    if (!ensureMqttConnected()) return false;
+    const String topic = String("aquasentry/") + FARM_ID + "/" + POND_ID + "/telemetry";
+    const String body = serializePayload(item);
+    return mqttClient.publish(topic, body, false, 1);
+  }
+
   WiFiClientSecure client;
   client.setInsecure(); // Replace with Root CA cert in production deployment
   HTTPClient http;
@@ -231,7 +241,6 @@ bool postPayload(const PondPayload& item) {
   int code = http.POST(body);
   http.end();
   return code >= 200 && code < 300;
-#endif
 }
 
 void flushBacklog() {
@@ -261,11 +270,59 @@ void ensureWifiAndNtp() {
   }
 }
 
-void handleSerialCalibration() {
+void handleMqttCommand(const String& args) {
+  if (args.equalsIgnoreCase("STATUS")) {
+    Serial.printf("[MQTT] Host=%s Port=%u Connected=%s\n",
+                  mqttHost.length() ? mqttHost.c_str() : "(disabled)",
+                  mqttPort, mqttClient.connected() ? "yes" : "no");
+    return;
+  }
+  if (args.equalsIgnoreCase("OFF")) {
+    if (mqttClient.connected()) mqttClient.disconnect();
+    mqttHost = "";
+    prefs.putString("mqttHost", mqttHost);
+    Serial.println("[MQTT] Disabled; telemetry will use HTTPS.");
+    return;
+  }
+
+  const int separator = args.indexOf(' ');
+  if (separator <= 0) {
+    Serial.println("[MQTT] Usage: MQTT <broker-host> <port> | MQTT STATUS | MQTT OFF");
+    return;
+  }
+
+  String host = args.substring(0, separator);
+  String portText = args.substring(separator + 1);
+  portText.trim();
+  char* end = nullptr;
+  const unsigned long parsedPort = strtoul(portText.c_str(), &end, 10);
+  if (host.length() > 127 || host.indexOf('/') >= 0 ||
+      portText.length() == 0 || end == portText.c_str() || *end != '\0' ||
+      parsedPort < 1 || parsedPort > 65535) {
+    Serial.println("[MQTT] Invalid broker or port. Use a hostname (no scheme) and port 1-65535.");
+    return;
+  }
+
+  if (mqttClient.connected()) mqttClient.disconnect();
+  mqttHost = host;
+  mqttPort = static_cast<uint16_t>(parsedPort);
+  prefs.putString("mqttHost", mqttHost);
+  prefs.putUShort("mqttPort", mqttPort);
+  configureMqttClient();
+  lastMqttAttemptMs = millis() - 5000UL;
+  Serial.printf("[MQTT] Saved broker %s:%u\n", mqttHost.c_str(), mqttPort);
+  ensureMqttConnected();
+}
+
+void handleSerialCommand() {
   if (!Serial.available()) return;
   String cmd = Serial.readStringUntil('\n');
   cmd.trim();
-  if (cmd == "CAL_PH_7") {
+  if (cmd.startsWith("MQTT ")) {
+    handleMqttCommand(cmd.substring(5));
+  } else if (cmd == "HELP") {
+    Serial.println("[COMMANDS] MQTT <broker-host> <port>, MQTT STATUS, MQTT OFF, CAL_PH_7, CAL_PH_4, CAL_TDS_1413, STATUS");
+  } else if (cmd == "CAL_PH_7") {
     phVoltage7 = readAdcVoltage(PIN_PH_ADC, 32);
     prefs.putFloat("phV7", phVoltage7);
     Serial.printf("[CAL] Saved pH 7.0 voltage = %.4f V\n", phVoltage7);
@@ -296,29 +353,34 @@ void setup() {
   analogReadResolution(12);
   tempSensors.begin();
 
-#if MQTT_ENABLED
-  mqttClient.begin(MQTT_HOST, MQTT_PORT, mqttNetwork);
-  mqttClient.setOptions(60, true, 1000);
-  mqttClient.onMessage(onMqttMessage);
-#endif
-
   prefs.begin("aquasentry", false);
   phVoltage7 = prefs.getFloat("phV7", 1.50f);
   phVoltage4 = prefs.getFloat("phV4", 2.03f);
   tdsKFactor = prefs.getFloat("tdsK", 1.00f);
 
+  String defaultMqttHost;
+  uint16_t defaultMqttPort = 1883;
+#if MQTT_ENABLED
+  defaultMqttHost = MQTT_HOST;
+  defaultMqttPort = MQTT_PORT;
+#endif
+  mqttHost = prefs.getString("mqttHost", defaultMqttHost);
+  mqttPort = prefs.getUShort("mqttPort", defaultMqttPort);
+  configureMqttClient();
+
   ensureWifiAndNtp();
-  Serial.println("[BOOT] AquaSentry ESP32 Node Ready. Commands: CAL_PH_7, CAL_PH_4, CAL_TDS_1413, STATUS");
+  Serial.printf("[BOOT] AquaSentry ESP32 Node Ready. MQTT=%s:%u. Type HELP for commands.\n",
+                mqttHost.length() ? mqttHost.c_str() : "off", mqttPort);
 }
 
 void loop() {
-  handleSerialCalibration();
+  handleSerialCommand();
   ensureWifiAndNtp();
 
-#if MQTT_ENABLED
-  if (mqttClient.connected()) mqttClient.loop();
-  ensureMqttConnected();
-#endif
+  if (mqttHost.length() > 0 && mqttClient.connected()) mqttClient.loop();
+  if (mqttHost.length() > 0) {
+    ensureMqttConnected();
+  }
 
   unsigned long now = millis();
   if (lastSampleMs == 0 || now - lastSampleMs >= SAMPLE_INTERVAL_MS) {

@@ -41,7 +41,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children, role, onSignOu
   const showToast = useAppStore((state) => state.showToast);
   const t = TRANSLATIONS[language];
   const location = useLocation();
-  const isOfficer = location.pathname.startsWith('/officer');
+  const isOfficer = location.pathname.startsWith('/officer') || location.pathname.startsWith('/admin');
   const isLogin = location.pathname === '/login';
   const zoom = TEXT_ZOOM[a11y.textScale];
   const simRunning = simStep >= 0;
@@ -142,7 +142,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children, role, onSignOu
         <div className="hidden sm:flex flex-wrap items-center justify-center gap-2 mb-3 px-4 py-2 rounded-full bg-white/85 backdrop-blur border border-teal-deep/10 shadow-sm text-xs">
           {role && (
             <span className="px-3 py-1 font-semibold text-teal-deep">
-              {role === 'farmer' ? t.common.farmerMode : t.common.officerConsole} · {role}
+              {role === 'farmer' ? t.common.farmerMode : role === 'admin' ? 'Admin controls' : t.common.officerConsole} · {role}
             </span>
           )}
           {role && (
@@ -213,7 +213,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children, role, onSignOu
         {!isLogin && role && (
           <div className="sm:hidden flex items-center justify-between gap-2 px-3 py-2 bg-white/95 border-t border-teal-deep/10 text-xs shrink-0">
             <span className="font-semibold text-teal-deep">
-              {role === 'farmer' ? t.common.farmerMode : t.common.officerConsole} · {role}
+              {role === 'farmer' ? t.common.farmerMode : role === 'admin' ? 'Admin controls' : t.common.officerConsole} · {role}
             </span>
             <button
               type="button"

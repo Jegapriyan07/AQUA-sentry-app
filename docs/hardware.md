@@ -42,14 +42,17 @@ The farmer PWA can subscribe to an MQTT broker over secure WebSockets (`wss://`)
 
 ### ESP32 to HiveMQ
 
-The ESP32 can use MQTT instead of its default HTTPS-to-Firebase transport. Copy `firmware/esp32-node/src/mqtt_secrets.example.h` to `firmware/esp32-node/src/mqtt_secrets.h`, then set the HiveMQ cluster hostname and device credentials. The local secrets file is ignored by Git. Build and upload with PlatformIO from the repository root:
+The ESP32 can use MQTT instead of its default HTTPS-to-Firebase transport. Set optional default broker credentials in the local `firmware/esp32-node/src/mqtt_secrets.h` file (copied from the example); that local file is ignored by Git. You can also enter or change the broker host and port at runtime from the serial monitor without rebuilding:
 
 ```powershell
 Copy-Item firmware\esp32-node\src\mqtt_secrets.example.h firmware\esp32-node\src\mqtt_secrets.h
 pio run -d firmware\esp32-node -t upload
+pio device monitor -d firmware\esp32-node -b 115200
 ```
 
-With the example configuration, the node publishes QoS 1 JSON readings to `aquasentry/{farmId}/{pondId}/telemetry` and subscribes at QoS 1 to `aquasentry/+/+/telemetry`. The wildcard is a subscription filter only; the publisher always uses the concrete farm and pond IDs from its firmware configuration. Subscribed messages are logged to serial and are not treated as commands. The node only switches from HTTPS to MQTT when `MQTT_ENABLED` is set in the local secrets header.
+At the serial prompt, enter `MQTT broker.hivemq.com 1883` (use the host and port provided by your broker; do not include `mqtt://`), then `MQTT STATUS` to check the connection. Settings are saved in ESP32 NVS and survive reboot. `MQTT OFF` switches telemetry back to HTTPS; `HELP` lists all commands. With MQTT configured, the node publishes QoS 1 JSON readings to `aquasentry/{farmId}/{pondId}/telemetry` and subscribes at QoS 1 to `aquasentry/+/+/telemetry`. The wildcard is a subscription filter only; the publisher uses concrete farm and pond IDs from its firmware configuration. Subscribed messages are logged to serial and are not treated as commands. MQTT credentials, if required, still come from the local secrets header.
+
+Wi-Fi is still configured separately with `WIFI_SSID` and `WIFI_PASS` build flags or definitions in the local secrets header; the firmware cannot reach the broker until Wi-Fi connects.
 
 Port `1883` is unencrypted. Use it only on a trusted private network; anyone able to observe the connection can read traffic and broker credentials. This firmware configuration uses plain MQTT, so it will not connect to a HiveMQ endpoint that requires TLS; add TLS with certificate validation before using such an endpoint or exposing the broker over the internet. Restrict broker ACLs to each node's own telemetry publish topic and only the subscriptions it needs; the requested wildcard subscription grants visibility to all matching farms if permitted. QoS 1 can deliver duplicates, so downstream consumers should deduplicate using the payload timestamp and device/topic identity.
 

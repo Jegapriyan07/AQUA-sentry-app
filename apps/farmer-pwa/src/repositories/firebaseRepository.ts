@@ -15,6 +15,8 @@ import {
   getDoc,
   getDocs,
   getFirestore,
+  serverTimestamp,
+  setDoc,
   limit,
   onSnapshot,
   orderBy,
@@ -59,6 +61,7 @@ import type {
   PondRepository,
   ReportRepository,
 } from './types';
+import { DEFAULT_ADMIN_SETTINGS, validateAdminSettings } from '../services/adminSettings';
 
 function initFirebaseClients(): {
   app: FirebaseApp;
@@ -260,6 +263,22 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
         'GET'
       );
       return response.logs;
+    },
+  };
+
+  const adminSettings = {
+    async getSettings() {
+      await ensureAuth();
+      const snapshot = await getDoc(doc(db, 'appConfig', 'public'));
+      if (!snapshot.exists()) return DEFAULT_ADMIN_SETTINGS;
+      return validateAdminSettings(snapshot.data());
+    },
+    async saveSettings(settings: Parameters<typeof validateAdminSettings>[0]) {
+      await ensureAuth();
+      await setDoc(doc(db, 'appConfig', 'public'), {
+        ...validateAdminSettings(settings),
+        updatedAt: serverTimestamp(),
+      });
     },
   };
 
@@ -523,6 +542,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
     alerts,
     clusters,
     workflow,
+    adminSettings,
     classifier: new RuleBasedHealthClassifier(),
     mode: 'firebase',
   };
