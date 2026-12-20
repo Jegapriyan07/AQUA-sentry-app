@@ -322,7 +322,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       devices,
       activeDevice: initialDevice,
-      deviceState: !hasPicker || initialDevice ? 'live' : 'disconnected',
+      deviceState: !hasPicker || initialDevice ? 'live' : 'connecting',
     });
     if (!hasPicker || initialDevice) {
       void repos.ponds.getLatestReading(DEFAULT_FARM_ID, DEFAULT_POND_ID).then((reading) => {
@@ -349,6 +349,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         }
       }
     );
+
+    if (!initialDevice && repoDevices[0]) {
+      void get().selectDevice(repoDevices[0].id).catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('Could not connect the default farmer node.', message);
+        get().showToast(TRANSLATIONS[get().language].device.connectFailed);
+      });
+    }
 
     const handleOnline = async () => {
       set({ isOnline: true });

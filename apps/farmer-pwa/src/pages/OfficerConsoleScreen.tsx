@@ -44,7 +44,7 @@ import {
   type FarmSnapshot,
 } from '../services/outbreak';
 import { useAppStore } from '../store/useAppStore';
-import type { EvaluationMetrics, Farm, OutbreakCluster, SignalKind } from '../types/domain';
+import type { EvaluationMetrics, OutbreakCluster, SignalKind } from '../types/domain';
 
 type OfficerTab = 'map' | 'alerts' | 'eval' | 'gap' | 'farms';
 type InvestigatorRole = 'officer' | 'admin';
@@ -215,7 +215,7 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
   const repositories = useMemo(() => getRepositories(), []);
 
   const [tab, setTab] = useState<OfficerTab>('map');
-  const [day, setDay] = useState(14);
+  const [day, setDay] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [gapOn, setGapOn] = useState(false);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(null);
@@ -228,7 +228,6 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
   const [clock, setClock] = useState(() => new Date());
   const workflowRole = role;
   const [workflowClusters, setWorkflowClusters] = useState<OutbreakCluster[]>([]);
-  const [workflowFarms, setWorkflowFarms] = useState<Farm[]>([]);
   const [workflowClusterId, setWorkflowClusterId] = useState('');
   const [workflowAssignee, setWorkflowAssignee] = useState('');
   const [workflowVisitAt, setWorkflowVisitAt] = useState(
@@ -253,8 +252,7 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
     [gapOn]
   );
   const snapshot = useMemo(() => snapshotAtDay(scenario, day), [scenario, day]);
-  const dashboardClusters =
-    workflowRole && repositories.mode === 'firebase' ? workflowClusters : snapshot.clusters;
+  const dashboardClusters = snapshot.clusters;
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(new Date()), 1000);
@@ -264,16 +262,12 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
   useEffect(() => {
     if (repositories.mode !== 'firebase') return;
     let active = true;
-    void Promise.all([
-      repositories.workflow.getClusters(),
-      repositories.alerts.getAllFarms(),
-    ]).then(
-      ([clusters, farms]) => {
+    void repositories.workflow.getClusters().then(
+      (clusters) => {
         if (!active) return;
         setWorkflowClusters(clusters);
         setWorkflowClusterId(clusters[0]?.id ?? '');
         setWorkflowAdvisory(clusters[0]?.recommendedActionTe ?? '');
-        setWorkflowFarms(farms);
       },
       (error: unknown) => {
         if (active) setWorkflowError(error instanceof Error ? error.message : String(error));
@@ -286,9 +280,15 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
 
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => setDay((d) => (d >= 14 ? 1 : d + 1)), 900);
-    return () => window.clearInterval(id);
-  }, [playing]);
+    const id = window.setTimeout(() => {
+      if (day >= 14) {
+        setPlaying(false);
+        return;
+      }
+      setDay(day + 1);
+    }, 900);
+    return () => window.clearTimeout(id);
+  }, [day, playing]);
 
   const runEval = useCallback(async (gap: boolean) => {
     const setRunning = gap ? setRunningGap : setRunningEval;
@@ -884,42 +884,7 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
                         </Popup>
                       </Circle>
                     ))}
-                    {workflowRole && repositories.mode === 'firebase'
-                      ? workflowFarms.map((farm) => (
-                          <CircleMarker
-                            key={farm.id}
-                            center={[farm.location.lat, farm.location.lng]}
-                            radius={farm.riskLevel === 'high' ? 10 : farm.riskLevel === 'watch' ? 8 : 6}
-                            pathOptions={{
-                              color: '#ffffff',
-                              weight: 2,
-                              fillColor:
-                                farm.riskLevel === 'high'
-                                  ? RISK_COLOR.high
-                                  : farm.riskLevel === 'watch'
-                                    ? RISK_COLOR.watch
-                                    : RISK_COLOR.healthy,
-                              fillOpacity: 0.95,
-                            }}
-                          >
-                            <Popup>
-                              <div className="text-xs space-y-1">
-                                <strong>{farmName(farm)}</strong>
-                                <div>
-                                  {farm.pondCount} {t.pondsUnit}
-                                </div>
-                                <div>
-                                  {farm.riskLevel === 'high'
-                                    ? t.severityHigh
-                                    : farm.riskLevel === 'watch'
-                                      ? t.severityWatch
-                                      : t.legendHealthy}
-                                </div>
-                              </div>
-                            </Popup>
-                          </CircleMarker>
-                        ))
-                      : snapshot.farms.map((f) => (
+                    {snapshot.farms.map((f) => (
                       <CircleMarker
                         key={f.farm.id}
                         center={[f.farm.lat, f.farm.lng]}
@@ -956,7 +921,14 @@ export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ rol
                   </span>
                   <button
                     type="button"
-                    onClick={() => setPlaying((p) => !p)}
+                    onClick={() => {
+                      if (playing) {
+                        setPlaying(false);
+                        return;
+                      }
+                      setDay(1);
+                      setPlaying(true);
+                    }}
                     className="min-h-[42px] px-4 rounded-full bg-teal-deep text-white text-[13.5px] font-bold flex items-center gap-1.5"
                   >
                     {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
