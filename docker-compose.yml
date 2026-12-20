@@ -1,0 +1,18 @@
+services:
+  analytics:
+    build:
+      context: ./analytics
+    environment:
+      ANALYTICS_API_TOKEN: ${ANALYTICS_API_TOKEN:?Set ANALYTICS_API_TOKEN in .env}
+    ports:
+      - "8000:8000"
+
+  farmer-pwa:
+    build:
+      context: ./apps/farmer-pwa
+      args:
+        VITE_DATA_MODE: mock
+    depends_on:
+      - analytics
+    ports:
+      - "5173:5173"

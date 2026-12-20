@@ -49,6 +49,27 @@ export interface ClusterRepository {
   setDataGapSimulation?(enabled: boolean): void;
 }
 
+export interface OfficerAuditRecord {
+  id: string;
+  actorUid: string;
+  role: 'officer' | 'admin' | 'farmer' | 'system';
+  action: string;
+  resourceId: string | null;
+  occurredAt: string | null;
+}
+
+export interface OfficerWorkflowRepository {
+  signIn(email: string, password: string): Promise<'officer' | 'admin'>;
+  signOut(): Promise<void>;
+  getClusters(): Promise<OutbreakCluster[]>;
+  assignVisit(clusterId: string, assignedTo: string, visitAt: string): Promise<void>;
+  recordLabResult(clusterId: string, result: string): Promise<void>;
+  closeCase(clusterId: string, reason: string): Promise<void>;
+  sendTeluguAdvisory(clusterId: string, messageTe: string): Promise<{ recipientCount: number }>;
+  exportCaseHistory(): Promise<string>;
+  getAuditLog(): Promise<OfficerAuditRecord[]>;
+}
+
 export interface HealthClassifier {
   assess(input: {
     reading: PondReading;
@@ -63,6 +84,7 @@ export interface AquaSentryRepositories {
   reports: ReportRepository;
   alerts: AlertRepository;
   clusters: ClusterRepository;
+  workflow: OfficerWorkflowRepository;
   classifier: HealthClassifier;
   mode: 'mock' | 'firebase';
 }

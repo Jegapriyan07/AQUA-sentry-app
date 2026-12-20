@@ -10,12 +10,14 @@ Endpoints:
 
 from __future__ import annotations
 
+import hmac
+import os
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Optional
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from aquasentry_analytics.clustering import (
     FarmSignalEvent,
@@ -26,46 +28,69 @@ from evaluate import run_heldout_evaluation
 from simulate import simulate_scenario
 
 app = FastAPI(title="AquaSentry R2 Analytics API", version="1.0.0")
+ANALYTICS_API_TOKEN = os.getenv("ANALYTICS_API_TOKEN", "")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+def require_service_token(x_api_key: Optional[str] = Header(default=None)) -> None:
+    if not ANALYTICS_API_TOKEN:
+        raise HTTPException(status_code=503, detail="Analytics service token is not configured")
+    if not x_api_key or not hmac.compare_digest(x_api_key, ANALYTICS_API_TOKEN):
+        raise HTTPException(status_code=401, detail="Invalid analytics service token")
+
+
 class SignalEventIn(BaseModel):
-    event_id: str
-    farm_id: str
-    lat: float
-    lng: float
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    event_id: str = Field(min_length=1, max_length=128)
+    farm_id: str = Field(min_length=1, max_length=128)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
     event_time: datetime
     ingested_time: Optional[datetime] = None
     mortality_up: bool = False
     feeding_drop: bool = False
     ph_drift: bool = False
     temp_anomaly: bool = False
-    severity_score: float = 0.0
+    severity_score: float = Field(default=0.0, ge=0, le=1)
 
 
 class DetectRequest(BaseModel):
-    events: List[SignalEventIn]
-    spatial_eps_km: float = 4.5
-    temporal_eps_hours: float = 48.0
-    min_samples: int = 3
-    farm_baselines: Optional[dict[str, float]] = None
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    events: list[SignalEventIn] = Field(max_length=2500)
+    spatial_eps_km: float = Field(default=4.5, gt=0, le=50)
+    temporal_eps_hours: float = Field(default=48.0, gt=0, le=720)
+    min_samples: int = Field(default=3, ge=2, le=100)
+    farm_baselines: Optional[dict[str, float]] = Field(default=None, max_length=2500)
+
+    @field_validator("farm_baselines")
+    @classmethod
+    def validate_farm_baselines(cls, value: Optional[dict[str, float]]) -> Optional[dict[str, float]]:
+        if value is not None and any(not 0 <= rate <= 1 for rate in value.values()):
+            raise ValueError("Farm reporting baselines must be between zero and one")
+        return value
 
 
 class EvaluateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     simulate_gap: bool = False
 
 
 class SimulateRequest(BaseModel):
-    seed: int = 101
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    seed: int = Field(default=101, ge=0, le=1000000)
     inject_outbreak: bool = True
-    silent_fraction: float = 0.0
-    delay_bulk_hours: float = 0.0
+    silent_fraction: float = Field(default=0.0, ge=0, le=1)
+    delay_bulk_hours: float = Field(default=0.0, ge=0, le=720)
 
 
 @app.get("/health")
@@ -73,7 +98,7 @@ def health():
     return {"status": "ok", "service": "aquasentry-analytics"}
 
 
-@app.post("/detect")
+@app.post("/detect", dependencies=[Depends(require_service_token)])
 def detect(req: DetectRequest):
     events = [
         FarmSignalEvent(
@@ -134,12 +159,12 @@ def detect(req: DetectRequest):
     }
 
 
-@app.post("/evaluate")
+@app.post("/evaluate", dependencies=[Depends(require_service_token)])
 def evaluate(req: EvaluateRequest):
     return run_heldout_evaluation(simulate_gap=req.simulate_gap, save_artifacts=False)
 
 
-@app.post("/simulate")
+@app.post("/simulate", dependencies=[Depends(require_service_token)])
 def simulate(req: SimulateRequest):
     scen = simulate_scenario(
         seed=req.seed,

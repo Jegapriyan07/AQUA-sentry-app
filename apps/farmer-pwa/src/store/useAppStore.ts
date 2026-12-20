@@ -119,9 +119,6 @@ interface AppState {
   announce: (text: string) => void;
   stopSpeak: () => void;
 
-  pageListenScript: string | null;
-  setPageListenScript: (script: string | null) => void;
-
   toast: string | null;
   showToast: (msg: string) => void;
 
@@ -306,9 +303,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     stopSpeaking();
     set({ isSpeaking: false });
   },
-
-  pageListenScript: null,
-  setPageListenScript: (script) => set({ pageListenScript: script }),
 
   toast: null,
   showToast: (msg) => {

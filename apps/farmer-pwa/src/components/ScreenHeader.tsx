@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Siren, Volume2, VolumeX } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { useAppStore } from '../store/useAppStore';
-import { useRegisterListen } from './IdleListenNudge';
 
 interface ScreenHeaderProps {
   title: string;
@@ -69,7 +68,6 @@ interface ListenPillProps {
 export const ListenPill: React.FC<ListenPillProps> = ({ label, script }) => {
   const { isSpeaking, speak, language } = useAppStore();
   const t = TRANSLATIONS[language];
-  useRegisterListen(script);
 
   return (
     <button

@@ -46,7 +46,6 @@ export const HomeWeatherCard: React.FC = () => {
     <button
       type="button"
       onClick={() => navigate('/weather')}
-      aria-label={`${t.homeLabel}. ${weather ? `${Math.round(weather.current.temperature_2m)}°C. ${condition}.` : t.loading} ${t.openForecast}`}
       className="flex min-h-[64px] w-full items-center gap-3 rounded-[20px] border border-teal-deep/10 bg-white/90 px-4 py-3 text-left shadow-sm transition active:scale-[0.99]"
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-aqua-mist text-teal-action">

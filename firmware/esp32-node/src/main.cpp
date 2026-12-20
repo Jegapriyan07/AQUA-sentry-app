@@ -8,8 +8,8 @@
  *  - Optional Turbidity (GPIO 32) / Dissolved Oxygen (GPIO 33)
  *
  * Features:
- *  - 60-second sampling & HTTPS POST to Firebase Cloud Function ingestReading endpoint
- *  - Per-device X-Device-Token authentication
+ *  - 60-second sampling & HTTPS POST to Firebase, or optional MQTT telemetry
+ *  - Per-device X-Device-Token authentication for HTTPS or broker credentials for MQTT
  *  - NTP UTC timestamp synchronization (pool.ntp.org)
  *  - Local circular ring buffer (up to 120 offline readings in NVS/RAM) with backlog flush
  *  - Interactive Serial calibration commands: CAL_PH_7, CAL_PH_4, CAL_TDS_1413, STATUS
@@ -24,6 +24,35 @@
 #include <DallasTemperature.h>
 #include <ArduinoJson.h>
 #include <time.h>
+#include <MQTT.h>
+
+#if __has_include("mqtt_secrets.h")
+#include "mqtt_secrets.h"
+#endif
+
+#ifndef MQTT_ENABLED
+#define MQTT_ENABLED 0
+#endif
+
+#if MQTT_ENABLED && (!defined(MQTT_HOST) || !defined(MQTT_USERNAME) || !defined(MQTT_PASSWORD))
+#error "MQTT_ENABLED requires MQTT_HOST, MQTT_USERNAME, and MQTT_PASSWORD in mqtt_secrets.h"
+#endif
+
+#ifndef MQTT_HOST
+#define MQTT_HOST ""
+#endif
+#ifndef MQTT_PORT
+#define MQTT_PORT 1883
+#endif
+#ifndef MQTT_USERNAME
+#define MQTT_USERNAME ""
+#endif
+#ifndef MQTT_PASSWORD
+#define MQTT_PASSWORD ""
+#endif
+#ifndef MQTT_SUBSCRIBE_TOPIC
+#define MQTT_SUBSCRIBE_TOPIC "aquasentry/+/+/telemetry"
+#endif
 
 // -------- User Configuration (set via build flags or edit locally; never commit real secrets) --------
 #ifndef WIFI_SSID
@@ -58,6 +87,8 @@ constexpr size_t RING_CAPACITY = 120; // 2 hours of 60s readings
 OneWire oneWire(PIN_DS18B20);
 DallasTemperature tempSensors(&oneWire);
 Preferences prefs;
+WiFiClient mqttNetwork;
+MQTTClient mqttClient(1024);
 
 struct PondPayload {
   char timestamp[32];
@@ -78,6 +109,7 @@ float phVoltage7 = 1.50f;
 float phVoltage4 = 2.03f;
 float tdsKFactor = 1.00f;
 unsigned long lastSampleMs = 0;
+unsigned long lastMqttAttemptMs = 0;
 
 float readAdcVoltage(int pin, int samples = 16) {
   long sum = 0;
@@ -127,17 +159,7 @@ void pushRing(const PondPayload& item) {
   ringBuffer[writeIdx] = item;
 }
 
-bool postPayload(const PondPayload& item) {
-  if (WiFi.status() != WL_CONNECTED) return false;
-
-  WiFiClientSecure client;
-  client.setInsecure(); // Replace with Root CA cert in production deployment
-  HTTPClient http;
-  if (!http.begin(client, INGEST_ENDPOINT)) return false;
-
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("X-Device-Token", DEVICE_TOKEN);
-
+String serializePayload(const PondPayload& item) {
   JsonDocument doc;
   doc["farmId"] = FARM_ID;
   doc["pondId"] = POND_ID;
@@ -152,9 +174,64 @@ bool postPayload(const PondPayload& item) {
 
   String body;
   serializeJson(doc, body);
+  return body;
+}
+
+void onMqttMessage(String& topic, String& payload) {
+  Serial.printf("[MQTT] Received topic=%s bytes=%u\n", topic.c_str(), (unsigned)payload.length());
+}
+
+bool ensureMqttConnected() {
+#if MQTT_ENABLED
+  if (WiFi.status() != WL_CONNECTED) return false;
+  if (mqttClient.connected()) return true;
+  if (millis() - lastMqttAttemptMs < 5000UL) return false;
+  lastMqttAttemptMs = millis();
+
+  char clientId[32];
+  const uint64_t chipId = ESP.getEfuseMac();
+  snprintf(clientId, sizeof(clientId), "aquasentry-%04X%08lX",
+           (unsigned int)(chipId >> 32), (unsigned long)chipId);
+
+  const bool connected = mqttClient.connect(clientId, MQTT_USERNAME, MQTT_PASSWORD);
+  if (!connected) {
+    Serial.printf("[MQTT] Connection failed, code=%d\n", mqttClient.returnCode());
+    return false;
+  }
+  if (!mqttClient.subscribe(MQTT_SUBSCRIBE_TOPIC, 1)) {
+    Serial.println("[MQTT] Subscription failed");
+    mqttClient.disconnect();
+    return false;
+  }
+  Serial.printf("[MQTT] Connected; subscribed QoS 1: %s\n", MQTT_SUBSCRIBE_TOPIC);
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool postPayload(const PondPayload& item) {
+  if (WiFi.status() != WL_CONNECTED) return false;
+
+#if MQTT_ENABLED
+  if (!ensureMqttConnected()) return false;
+  const String topic = String("aquasentry/") + FARM_ID + "/" + POND_ID + "/telemetry";
+  const String body = serializePayload(item);
+  return mqttClient.publish(topic, body, false, 1);
+#else
+  WiFiClientSecure client;
+  client.setInsecure(); // Replace with Root CA cert in production deployment
+  HTTPClient http;
+  if (!http.begin(client, INGEST_ENDPOINT)) return false;
+
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Device-Token", DEVICE_TOKEN);
+
+  const String body = serializePayload(item);
   int code = http.POST(body);
   http.end();
   return code >= 200 && code < 300;
+#endif
 }
 
 void flushBacklog() {
@@ -219,6 +296,12 @@ void setup() {
   analogReadResolution(12);
   tempSensors.begin();
 
+#if MQTT_ENABLED
+  mqttClient.begin(MQTT_HOST, MQTT_PORT, mqttNetwork);
+  mqttClient.setOptions(60, true, 1000);
+  mqttClient.onMessage(onMqttMessage);
+#endif
+
   prefs.begin("aquasentry", false);
   phVoltage7 = prefs.getFloat("phV7", 1.50f);
   phVoltage4 = prefs.getFloat("phV4", 2.03f);
@@ -231,6 +314,11 @@ void setup() {
 void loop() {
   handleSerialCalibration();
   ensureWifiAndNtp();
+
+#if MQTT_ENABLED
+  if (mqttClient.connected()) mqttClient.loop();
+  ensureMqttConnected();
+#endif
 
   unsigned long now = millis();
   if (lastSampleMs == 0 || now - lastSampleMs >= SAMPLE_INTERVAL_MS) {

@@ -8,10 +8,14 @@ describe('Firebase security rules specification checks', () => {
   const firestoreRules = fs.readFileSync(rulesPath, 'utf-8');
   const storageRules = fs.readFileSync(storagePath, 'utf-8');
 
-  it('enforces farmer-own-farm writes and officer-read-all on Firestore', () => {
-    expect(firestoreRules).toContain("request.auth.token.role == 'officer'");
-    expect(firestoreRules).toContain('isFarmOwner(request.resource.data.farmId)');
-    expect(firestoreRules).toContain('request.resource.data.ownerUid == request.auth.uid');
+  it('scopes farm reads by role and requires backend report creation', () => {
+    expect(firestoreRules).toContain("request.auth.token.role == role");
+    expect(firestoreRules).toContain("hasRole('admin')");
+    expect(firestoreRules).toContain('isFarmOwner(farmId)');
+    expect(firestoreRules).toContain('allow create: if false;');
+    expect(firestoreRules).toContain('match /cases/{clusterId}');
+    expect(firestoreRules).toContain("allow read: if hasRole('admin');");
+    expect(firestoreRules).toContain('match /rateLimits/{rateLimitId}');
     expect(firestoreRules).toContain('match /devices/{deviceId}');
     expect(firestoreRules).toContain('allow read, write: if false;');
   });
@@ -19,6 +23,7 @@ describe('Firebase security rules specification checks', () => {
   it('enforces size-bounded farm-scoped uploads in Storage rules', () => {
     expect(storageRules).toContain('match /reports/{farmId}/{allPaths=**}');
     expect(storageRules).toContain('request.auth.token.farmId == farmId');
+    expect(storageRules).toContain("request.auth.token.role == 'farmer'");
     expect(storageRules).toContain('5 * 1024 * 1024');
   });
 });

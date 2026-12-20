@@ -35,7 +35,9 @@ export const DeviceBar: React.FC = () => {
       <button
         type="button"
         onClick={() => setDeviceSheetOpen(true)}
-        aria-label={t.changeDevice}
+        aria-label={`${connecting ? t.connecting : disconnected ? t.disconnected : t.live}${
+          activeDevice && !disconnected ? ` ${activeDevice.pondLabel}` : ''
+        }. ${t.changeDevice}`}
         className="min-h-[40px] max-w-[62%] px-3 rounded-full bg-white border border-teal-deep/15 shadow-sm flex items-center gap-2 text-[13px] font-bold text-ink active:scale-95 transition"
       >
         {connecting ? (

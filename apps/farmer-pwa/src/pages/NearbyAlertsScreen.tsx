@@ -3,7 +3,6 @@ import L from 'leaflet';
 import { BookOpen, Volume2, X } from 'lucide-react';
 import { Circle, MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { useRegisterListen } from '../components/IdleListenNudge';
 import { CLUSTER_RADIUS_KM, DEFAULT_FARM_CENTER, DEFAULT_FARM_ID } from '../config/constants';
 import { loc } from '../i18n/localize';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -44,7 +43,6 @@ export const NearbyAlertsScreen: React.FC = () => {
   const healthyCount = summary?.healthyCount ?? 12;
 
   const listenScript = `${t.nearbyAlerts.listenScriptPrefix} ${t.nearbyAlerts.highRiskFarms} ${highCount}, ${t.nearbyAlerts.underWatch} ${watchCount}, ${t.nearbyAlerts.noRisk} ${healthyCount}.`;
-  useRegisterListen(listenScript);
 
   return (
     <div className="flex-1 flex flex-col justify-between bg-paper pb-5">
@@ -135,6 +133,26 @@ export const NearbyAlertsScreen: React.FC = () => {
               </div>
               <span className="text-[17px] font-extrabold text-ink">{healthyCount}</span>
             </div>
+
+            {summary?.advisories && summary.advisories.length > 0 && (
+              <div className="border-t border-teal-deep/5 pt-3 space-y-2">
+                <h2 className="text-[14px] font-extrabold text-ink">{t.nearbyAlerts.advisoriesTitle}</h2>
+                {summary.advisories.map((advisory) => (
+                  <article key={advisory.id} className="rounded-xl bg-watch-bg p-3 text-[13px] text-watch-text">
+                    <p lang="te" className="font-semibold">{advisory.messageTe}</p>
+                    <button
+                      type="button"
+                      onClick={() => speak(advisory.messageTe)}
+                      aria-label={t.common.listen}
+                      className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-bold"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      {t.common.listen}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

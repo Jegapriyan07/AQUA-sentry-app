@@ -88,7 +88,6 @@ export interface Translations {
     simulated: string;
     farmerMode: string;
     officerConsole: string;
-    idleHint: string;
   };
   home: {
     tapAndSpeak: string;
@@ -207,6 +206,7 @@ export interface Translations {
     farmsAffected: string;
     signalsLabel: string;
     listenScriptPrefix: string;
+    advisoriesTitle: string;
   };
   remedyGuide: {
     title: string;
@@ -348,6 +348,29 @@ export interface Translations {
     statusSilent: string;
     statusFlagged: string;
     noReportYet: string;
+    workflowTitle: string;
+    workflowHint: string;
+    workflowRequiresFirebase: string;
+    workflowEmail: string;
+    workflowPassword: string;
+    workflowSignIn: string;
+    workflowSignOut: string;
+    workflowSignedIn: string;
+    workflowCluster: string;
+    workflowAssignee: string;
+    workflowVisitAt: string;
+    workflowAssignVisit: string;
+    workflowLabResult: string;
+    workflowRecordLab: string;
+    workflowCloseReason: string;
+    workflowCloseCase: string;
+    workflowAdvisory: string;
+    workflowSendAdvisory: string;
+    workflowExport: string;
+    workflowAudit: string;
+    workflowAuditAction: string;
+    workflowSuccess: string;
+    workflowRecipients: string;
   };
 }
 
@@ -440,7 +463,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       simulated: 'Simulated',
       farmerMode: 'Farmer App',
       officerConsole: 'Officer Console',
-      idleHint: 'Not sure what to do? Tap Listen and I will read this screen aloud.',
     },
     home: {
       tapAndSpeak: 'Tap & Speak',
@@ -561,6 +583,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       farmsAffected: 'farms',
       signalsLabel: 'Signals',
       listenScriptPrefix: 'In your 10 kilometer area:',
+      advisoriesTitle: 'Officer advisories',
     },
     remedyGuide: {
       title: 'Remedy Guide',
@@ -707,6 +730,29 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusSilent: 'Silent',
       statusFlagged: 'Flagged',
       noReportYet: 'No report',
+      workflowTitle: 'Investigator workflow',
+      workflowHint: 'Sign in with an officer or admin account to manage cases and advisories.',
+      workflowRequiresFirebase: 'Connect Firebase Auth and Functions to use role-protected investigator actions.',
+      workflowEmail: 'Officer email',
+      workflowPassword: 'Password',
+      workflowSignIn: 'Sign in',
+      workflowSignOut: 'Sign out',
+      workflowSignedIn: 'Signed in as',
+      workflowCluster: 'Outbreak cluster',
+      workflowAssignee: 'Assigned officer',
+      workflowVisitAt: 'Visit date and time',
+      workflowAssignVisit: 'Assign visit',
+      workflowLabResult: 'Lab result',
+      workflowRecordLab: 'Record lab result',
+      workflowCloseReason: 'Case close note',
+      workflowCloseCase: 'Close case',
+      workflowAdvisory: 'Advisory in Telugu',
+      workflowSendAdvisory: 'Send to farms within 5 km',
+      workflowExport: 'Export case history CSV',
+      workflowAudit: 'Load admin audit log',
+      workflowAuditAction: 'Recent audited actions',
+      workflowSuccess: 'Action completed and audit event recorded.',
+      workflowRecipients: 'registered farms notified',
     },
   },
   te: {
@@ -797,7 +843,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       simulated: 'సిమ్యులేటెడ్',
       farmerMode: 'రైతు యాప్',
       officerConsole: 'అధికారి కన్సోల్',
-      idleHint: 'ఏం చేయాలో తెలియదా? "వినండి" నొక్కండి, ఈ స్క్రీన్‌ను చదివి వినిపిస్తాను.',
     },
     home: {
       tapAndSpeak: 'నొక్కి మాట్లాడండి',
@@ -918,6 +963,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       farmsAffected: 'ఫామ్‌లు',
       signalsLabel: 'సంకేతాలు',
       listenScriptPrefix: 'మీ 10 కిలోమీటర్ల పరిధిలో:',
+      advisoriesTitle: 'అధికారి సూచనలు',
     },
     remedyGuide: {
       title: 'నివారణ మార్గదర్శి',
@@ -1064,6 +1110,29 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusSilent: 'మౌనం',
       statusFlagged: 'గుర్తించబడింది',
       noReportYet: 'నివేదిక లేదు',
+      workflowTitle: 'దర్యాప్తు కార్యప్రవాహం',
+      workflowHint: 'కేసులు, సూచనలు నిర్వహించడానికి అధికారి లేదా అడ్మిన్ ఖాతాతో సైన్ ఇన్ చేయండి.',
+      workflowRequiresFirebase: 'పాత్ర ఆధారిత దర్యాప్తు చర్యల కోసం Firebase Auth మరియు Functions కనెక్ట్ చేయండి.',
+      workflowEmail: 'అధికారి ఇమెయిల్',
+      workflowPassword: 'పాస్‌వర్డ్',
+      workflowSignIn: 'సైన్ ఇన్',
+      workflowSignOut: 'సైన్ అవుట్',
+      workflowSignedIn: 'సైన్ ఇన్ చేసిన పాత్ర',
+      workflowCluster: 'వ్యాప్తి క్లస్టర్',
+      workflowAssignee: 'కేటాయించిన అధికారి',
+      workflowVisitAt: 'సందర్శన తేదీ మరియు సమయం',
+      workflowAssignVisit: 'సందర్శన కేటాయించండి',
+      workflowLabResult: 'ల్యాబ్ ఫలితం',
+      workflowRecordLab: 'ల్యాబ్ ఫలితాన్ని నమోదు చేయండి',
+      workflowCloseReason: 'కేసు ముగింపు గమనిక',
+      workflowCloseCase: 'కేసును ముగించండి',
+      workflowAdvisory: 'తెలుగులో సూచన',
+      workflowSendAdvisory: '5 కి.మీ.లోని ఫామ్‌లకు పంపండి',
+      workflowExport: 'కేసు చరిత్ర CSV ఎగుమతి',
+      workflowAudit: 'అడ్మిన్ ఆడిట్ లాగ్ తెరవండి',
+      workflowAuditAction: 'ఇటీవలి ఆడిట్ చర్యలు',
+      workflowSuccess: 'చర్య పూర్తయింది, ఆడిట్ నమోదు చేయబడింది.',
+      workflowRecipients: 'నమోదైన ఫామ్‌లకు పంపబడింది',
     },
   },
   hi: {
@@ -1154,7 +1223,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       simulated: 'सिमुलेटेड',
       farmerMode: 'किसान ऐप',
       officerConsole: 'अधिकारी कंसोल',
-      idleHint: 'क्या करना है पता नहीं? "सुनें" दबाएँ, मैं यह स्क्रीन पढ़कर सुनाऊँगा।',
     },
     home: {
       tapAndSpeak: 'दबाकर बोलें',
@@ -1275,6 +1343,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       farmsAffected: 'फार्म',
       signalsLabel: 'संकेत',
       listenScriptPrefix: 'आपके 10 किलोमीटर के क्षेत्र में:',
+      advisoriesTitle: 'अधिकारी की सलाह',
     },
     remedyGuide: {
       title: 'उपचार मार्गदर्शिका',
@@ -1421,6 +1490,29 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusSilent: 'चुप',
       statusFlagged: 'चिह्नित',
       noReportYet: 'रिपोर्ट नहीं',
+      workflowTitle: 'जाँच कार्यप्रवाह',
+      workflowHint: 'मामले और सलाह प्रबंधित करने के लिए अधिकारी या एडमिन खाते से साइन इन करें।',
+      workflowRequiresFirebase: 'भूमिका-सुरक्षित जाँच कार्रवाइयों के लिए Firebase Auth और Functions कनेक्ट करें।',
+      workflowEmail: 'अधिकारी ईमेल',
+      workflowPassword: 'पासवर्ड',
+      workflowSignIn: 'साइन इन',
+      workflowSignOut: 'साइन आउट',
+      workflowSignedIn: 'साइन इन भूमिका',
+      workflowCluster: 'प्रकोप क्लस्टर',
+      workflowAssignee: 'नियुक्त अधिकारी',
+      workflowVisitAt: 'दौरे की तारीख और समय',
+      workflowAssignVisit: 'दौरा नियुक्त करें',
+      workflowLabResult: 'लैब परिणाम',
+      workflowRecordLab: 'लैब परिणाम दर्ज करें',
+      workflowCloseReason: 'मामला बंद करने का नोट',
+      workflowCloseCase: 'मामला बंद करें',
+      workflowAdvisory: 'तेलुगु में सलाह',
+      workflowSendAdvisory: '5 किमी के फार्मों को भेजें',
+      workflowExport: 'मामले का इतिहास CSV निर्यात करें',
+      workflowAudit: 'एडमिन ऑडिट लॉग लोड करें',
+      workflowAuditAction: 'हाल की ऑडिट कार्रवाइयाँ',
+      workflowSuccess: 'कार्रवाई पूरी हुई और ऑडिट दर्ज हुआ।',
+      workflowRecipients: 'पंजीकृत फार्मों को भेजा गया',
     },
   },
 };

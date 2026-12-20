@@ -266,50 +266,53 @@ body {
   transform: scale(0.985);
 }
 
-/* Soft aqua hero card gradient matching Tap & Speak */
+/* Keep the Tap & Speak card clear so the home background shows through. */
 .hero-voice-card {
-  background: linear-gradient(145deg, #d7f0f5 0%, #bfe6ee 52%, #cbeaf1 100%);
+  background: rgba(215, 240, 245, 0.76);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: none;
 }
 
-/* Idle nudge: screen fades out, Listen button pops out */
-@keyframes idle-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.voice-logo-shell {
+  position: relative;
+  isolation: isolate;
+  animation: voice-logo-open 2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes idle-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(24px) scale(0.6);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(-6px) scale(1.08);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-  }
+
+.voice-logo-shell::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: rgba(3, 141, 147, 0.38);
+  filter: blur(10px);
+  opacity: 0;
+  transform: scale(0.72);
+  animation: voice-logo-glow 2s ease-out both;
+  pointer-events: none;
 }
-@keyframes idle-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(3, 141, 147, 0.55);
-  }
-  100% {
-    box-shadow: 0 0 0 22px rgba(3, 141, 147, 0);
-  }
+
+.voice-logo-shell.voice-logo-listening::before {
+  animation: voice-logo-listening-glow 1.4s ease-in-out infinite;
 }
-.idle-nudge {
-  animation: idle-fade-in 0.7s ease-out both;
+
+@keyframes voice-logo-open {
+  0% { transform: scale(0.76); }
+  28% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
-.idle-nudge-text {
-  animation: idle-fade-in 0.5s ease-out 0.5s both;
+
+@keyframes voice-logo-glow {
+  0% { opacity: 0; transform: scale(0.72); }
+  28% { opacity: 0.95; transform: scale(1.18); }
+  100% { opacity: 0; transform: scale(1.45); }
 }
-.idle-nudge-pop {
-  animation: idle-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.7s both,
-    idle-pulse 1.5s ease-out 1.3s infinite;
+
+@keyframes voice-logo-listening-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.95); }
+  50% { opacity: 0.9; transform: scale(1.2); }
 }
 
 /* Test Alert simulation: push notification slides in from the top */

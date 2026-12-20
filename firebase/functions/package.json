@@ -4,9 +4,16 @@
   "private": true,
   "engines": { "node": "20" },
   "main": "index.js",
+  "scripts": {
+    "test": "node --test --experimental-test-coverage workflow.test.js",
+    "test:integration": "firebase emulators:exec --config ../firebase.json --project aquasentry-demo --only auth,firestore,functions \"node --test workflow.integration.js\""
+  },
   "dependencies": {
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.1.0",
     "geofire-common": "^6.0.0"
+  },
+  "devDependencies": {
+    "firebase-tools": "^14.19.0"
   }
 }

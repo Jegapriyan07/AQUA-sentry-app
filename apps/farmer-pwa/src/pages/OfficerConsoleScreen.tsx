@@ -7,6 +7,10 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
+  Download,
+  FileCheck2,
+  LogIn,
+  LogOut,
   Map as MapIcon,
   Pause,
   Play,
@@ -207,6 +211,7 @@ export const OfficerConsoleScreen: React.FC = () => {
   const { language } = useAppStore();
   const t = TRANSLATIONS[language].officer;
   const labels = signalLabels(t);
+  const repositories = useMemo(() => getRepositories(), []);
 
   const [tab, setTab] = useState<OfficerTab>('map');
   const [day, setDay] = useState(14);
@@ -218,6 +223,22 @@ export const OfficerConsoleScreen: React.FC = () => {
   const [runningEval, setRunningEval] = useState(false);
   const [runningGap, setRunningGap] = useState(false);
   const [clock, setClock] = useState(() => new Date());
+  const [workflowRole, setWorkflowRole] = useState<'officer' | 'admin' | null>(null);
+  const [workflowEmail, setWorkflowEmail] = useState('');
+  const [workflowPassword, setWorkflowPassword] = useState('');
+  const [workflowClusters, setWorkflowClusters] = useState<OutbreakCluster[]>([]);
+  const [workflowClusterId, setWorkflowClusterId] = useState('');
+  const [workflowAssignee, setWorkflowAssignee] = useState('');
+  const [workflowVisitAt, setWorkflowVisitAt] = useState(
+    () => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16)
+  );
+  const [workflowLabResult, setWorkflowLabResult] = useState('');
+  const [workflowAdvisory, setWorkflowAdvisory] = useState('');
+  const [workflowCloseReason, setWorkflowCloseReason] = useState('');
+  const [workflowStatus, setWorkflowStatus] = useState('');
+  const [workflowError, setWorkflowError] = useState('');
+  const [workflowBusy, setWorkflowBusy] = useState(false);
+  const [auditLogs, setAuditLogs] = useState<Awaited<ReturnType<typeof repositories.workflow.getAuditLog>>>([]);
 
   const scenario = useMemo(
     () =>
@@ -230,6 +251,8 @@ export const OfficerConsoleScreen: React.FC = () => {
     [gapOn]
   );
   const snapshot = useMemo(() => snapshotAtDay(scenario, day), [scenario, day]);
+  const dashboardClusters =
+    workflowRole && repositories.mode === 'firebase' ? workflowClusters : snapshot.clusters;
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(new Date()), 1000);
@@ -254,6 +277,76 @@ export const OfficerConsoleScreen: React.FC = () => {
       setRunning(false);
     }
   }, []);
+
+  const signInWorkflow = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setWorkflowError('');
+    setWorkflowBusy(true);
+    try {
+      const role = await repositories.workflow.signIn(workflowEmail, workflowPassword);
+      const clusters = await repositories.workflow.getClusters();
+      setWorkflowRole(role);
+      setWorkflowClusters(clusters);
+      setWorkflowClusterId(clusters[0]?.id ?? '');
+      setWorkflowAdvisory(clusters[0]?.recommendedActionTe ?? '');
+      setWorkflowPassword('');
+      setWorkflowStatus(t.workflowSuccess);
+    } catch (error) {
+      setWorkflowError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setWorkflowBusy(false);
+    }
+  };
+
+  const runWorkflowAction = async (action: () => Promise<unknown>) => {
+    setWorkflowError('');
+    setWorkflowBusy(true);
+    try {
+      const result = await action();
+      const recipientCount =
+        result &&
+        typeof result === 'object' &&
+        'recipientCount' in result &&
+        typeof result.recipientCount === 'number'
+          ? result.recipientCount
+          : null;
+      setWorkflowStatus(
+        recipientCount === null
+          ? t.workflowSuccess
+          : `${t.workflowSuccess} ${recipientCount} ${t.workflowRecipients}.`
+      );
+    } catch (error) {
+      setWorkflowError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setWorkflowBusy(false);
+    }
+  };
+
+  const signOutWorkflow = async () => {
+    await repositories.workflow.signOut();
+    setWorkflowRole(null);
+    setWorkflowClusters([]);
+    setWorkflowClusterId('');
+    setAuditLogs([]);
+  };
+
+  const exportCases = async () => {
+    await runWorkflowAction(async () => {
+      const csv = await repositories.workflow.exportCaseHistory();
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'aquasentry-case-history.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  };
+
+  const loadAudit = async () => {
+    await runWorkflowAction(async () => {
+      setAuditLogs(await repositories.workflow.getAuditLog());
+    });
+  };
 
   useEffect(() => {
     void runEval(false);
@@ -293,12 +386,12 @@ export const OfficerConsoleScreen: React.FC = () => {
   ];
 
   const clusterCards = (compact: boolean) =>
-    snapshot.clusters.length === 0 ? (
+    dashboardClusters.length === 0 ? (
       <div className="bg-healthy-bg rounded-[20px] p-5 text-center text-[14px] font-bold text-healthy-text">
         {t.noClusters}
       </div>
     ) : (
-      snapshot.clusters.map((c) => (
+      dashboardClusters.map((c) => (
         <article
           key={c.id}
           className="bg-white rounded-[22px] p-5 shadow-card border border-risk-accent/25 space-y-3.5"
@@ -345,19 +438,25 @@ export const OfficerConsoleScreen: React.FC = () => {
               {t.contributingFarms} ({c.contributingFarmIds.length})
             </div>
             <ul className="space-y-2">
-              {(c.contributingFarms ?? []).slice(0, compact ? 4 : 99).map((f) => (
-                <li key={f.farmId} className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[13px] font-bold text-ink mr-1">{farmName(f)}</span>
-                  {f.signals.map((s) => (
-                    <span
-                      key={s}
-                      className="px-2 py-0.5 rounded-full bg-white border border-teal-deep/10 text-[11px] font-semibold text-ink"
-                    >
-                      {labels[s]}
-                    </span>
+              {c.contributingFarms
+                ? c.contributingFarms.slice(0, compact ? 4 : 99).map((f) => (
+                    <li key={f.farmId} className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[13px] font-bold text-ink mr-1">{farmName(f)}</span>
+                      {f.signals.map((s) => (
+                        <span
+                          key={s}
+                          className="px-2 py-0.5 rounded-full bg-white border border-teal-deep/10 text-[11px] font-semibold text-ink"
+                        >
+                          {labels[s]}
+                        </span>
+                      ))}
+                    </li>
+                  ))
+                : c.contributingFarmIds.slice(0, compact ? 4 : 99).map((farmId) => (
+                    <li key={farmId} className="text-[13px] font-bold text-ink">
+                      {farmId}
+                    </li>
                   ))}
-                </li>
-              ))}
               {compact && (c.contributingFarms?.length ?? 0) > 4 && (
                 <li className="text-[12px] font-semibold text-ink-muted">
                   +{(c.contributingFarms?.length ?? 0) - 4} {t.farmsUnit}
@@ -426,9 +525,9 @@ export const OfficerConsoleScreen: React.FC = () => {
             >
               {icon}
               {t.tabs[key]}
-              {key === 'alerts' && snapshot.clusters.length > 0 && (
+              {key === 'alerts' && dashboardClusters.length > 0 && (
                 <span className="ml-auto px-2 py-0.5 rounded-full bg-risk-accent text-white text-[11px] font-extrabold">
-                  {snapshot.clusters.length}
+                  {dashboardClusters.length}
                 </span>
               )}
             </button>
@@ -475,13 +574,253 @@ export const OfficerConsoleScreen: React.FC = () => {
           </div>
         </header>
 
+        <section className="rounded-[22px] border border-teal-deep/10 bg-white p-4 sm:p-5 shadow-card space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-extrabold text-ink">{t.workflowTitle}</h2>
+              <p className="mt-1 text-[13px] text-ink-muted">{t.workflowHint}</p>
+            </div>
+            {workflowRole && (
+              <button
+                type="button"
+                onClick={() => void signOutWorkflow()}
+                className="min-h-[40px] rounded-full border border-teal-deep/20 px-4 text-[13px] font-bold text-teal-deep inline-flex items-center gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                {t.workflowSignOut}
+              </button>
+            )}
+          </div>
+
+          {repositories.mode !== 'firebase' ? (
+            <p className="rounded-xl bg-aqua-mist p-3 text-[13px] text-ink-muted">
+              {t.workflowRequiresFirebase}
+            </p>
+          ) : !workflowRole ? (
+            <form onSubmit={(event) => void signInWorkflow(event)} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+              <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                {t.workflowEmail}
+                <input
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={workflowEmail}
+                  onChange={(event) => setWorkflowEmail(event.target.value)}
+                  className="min-h-[42px] rounded-xl border border-teal-deep/15 px-3 text-[14px] text-ink"
+                />
+              </label>
+              <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                {t.workflowPassword}
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={workflowPassword}
+                  onChange={(event) => setWorkflowPassword(event.target.value)}
+                  className="min-h-[42px] rounded-xl border border-teal-deep/15 px-3 text-[14px] text-ink"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={workflowBusy}
+                className="mt-auto min-h-[42px] rounded-full bg-teal-deep px-5 text-[13px] font-bold text-white inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <LogIn className="h-4 w-4" />
+                {t.workflowSignIn}
+              </button>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <div className="text-[13px] font-bold text-healthy-text">
+                {t.workflowSignedIn}: {workflowRole}
+              </div>
+              {workflowClusters.length === 0 ? (
+                <p className="rounded-xl bg-watch-bg p-3 text-[13px] text-watch-text">{t.noClusters}</p>
+              ) : (
+                <>
+                  <label className="grid max-w-xl gap-1 text-[12px] font-bold text-ink-muted">
+                    {t.workflowCluster}
+                    <select
+                      value={workflowClusterId}
+                      onChange={(event) => {
+                        const nextId = event.target.value;
+                        setWorkflowClusterId(nextId);
+                        setWorkflowAdvisory(
+                          workflowClusters.find((cluster) => cluster.id === nextId)?.recommendedActionTe ?? ''
+                        );
+                      }}
+                      className="min-h-[42px] rounded-xl border border-teal-deep/15 bg-white px-3 text-[14px] text-ink"
+                    >
+                      {workflowClusters.map((cluster) => (
+                        <option key={cluster.id} value={cluster.id}>
+                          {cluster.id} · {cluster.severity}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void runWorkflowAction(() =>
+                          repositories.workflow.assignVisit(
+                            workflowClusterId,
+                            workflowAssignee,
+                            new Date(workflowVisitAt).toISOString()
+                          )
+                        );
+                      }}
+                      className="rounded-2xl bg-aqua-mist p-3 space-y-2"
+                    >
+                      <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                        {t.workflowAssignee}
+                        <input
+                          required
+                          value={workflowAssignee}
+                          onChange={(event) => setWorkflowAssignee(event.target.value)}
+                          className="min-h-[38px] rounded-lg border border-teal-deep/15 px-2 text-[13px] text-ink"
+                        />
+                      </label>
+                      <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                        {t.workflowVisitAt}
+                        <input
+                          required
+                          type="datetime-local"
+                          value={workflowVisitAt}
+                          onChange={(event) => setWorkflowVisitAt(event.target.value)}
+                          className="min-h-[38px] w-full rounded-lg border border-teal-deep/15 px-2 text-[12px] text-ink"
+                        />
+                      </label>
+                      <button disabled={workflowBusy || !workflowClusterId} className="min-h-[38px] rounded-full bg-teal-deep px-3 text-[12px] font-bold text-white disabled:opacity-60">
+                        {t.workflowAssignVisit}
+                      </button>
+                    </form>
+
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void runWorkflowAction(() =>
+                          repositories.workflow.recordLabResult(workflowClusterId, workflowLabResult)
+                        );
+                      }}
+                      className="rounded-2xl bg-aqua-mist p-3 space-y-2"
+                    >
+                      <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                        {t.workflowLabResult}
+                        <textarea
+                          required
+                          maxLength={2000}
+                          value={workflowLabResult}
+                          onChange={(event) => setWorkflowLabResult(event.target.value)}
+                          className="min-h-[86px] rounded-lg border border-teal-deep/15 p-2 text-[13px] text-ink"
+                        />
+                      </label>
+                      <button disabled={workflowBusy || !workflowClusterId} className="min-h-[38px] rounded-full bg-teal-deep px-3 text-[12px] font-bold text-white disabled:opacity-60">
+                        <FileCheck2 className="mr-1 inline h-4 w-4" />
+                        {t.workflowRecordLab}
+                      </button>
+                    </form>
+
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void runWorkflowAction(async () => {
+                          return repositories.workflow.sendTeluguAdvisory(
+                            workflowClusterId,
+                            workflowAdvisory
+                          );
+                        });
+                      }}
+                      className="rounded-2xl bg-aqua-mist p-3 space-y-2"
+                    >
+                      <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                        {t.workflowAdvisory}
+                        <textarea
+                          required
+                          maxLength={2000}
+                          value={workflowAdvisory}
+                          onChange={(event) => setWorkflowAdvisory(event.target.value)}
+                          className="min-h-[86px] rounded-lg border border-teal-deep/15 p-2 text-[13px] text-ink"
+                        />
+                      </label>
+                      <button disabled={workflowBusy || !workflowClusterId} className="min-h-[38px] rounded-full bg-teal-deep px-3 text-[12px] font-bold text-white disabled:opacity-60">
+                        {t.workflowSendAdvisory}
+                      </button>
+                    </form>
+
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void runWorkflowAction(() =>
+                          repositories.workflow.closeCase(workflowClusterId, workflowCloseReason)
+                        );
+                      }}
+                      className="rounded-2xl bg-aqua-mist p-3 space-y-2"
+                    >
+                      <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
+                        {t.workflowCloseReason}
+                        <textarea
+                          maxLength={1000}
+                          value={workflowCloseReason}
+                          onChange={(event) => setWorkflowCloseReason(event.target.value)}
+                          className="min-h-[86px] rounded-lg border border-teal-deep/15 p-2 text-[13px] text-ink"
+                        />
+                      </label>
+                      <button disabled={workflowBusy || !workflowClusterId} className="min-h-[38px] rounded-full bg-risk-text px-3 text-[12px] font-bold text-white disabled:opacity-60">
+                        {t.workflowCloseCase}
+                      </button>
+                    </form>
+                  </div>
+                </>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void exportCases()}
+                  disabled={workflowBusy}
+                  className="min-h-[40px] rounded-full border border-teal-deep/20 px-4 text-[12px] font-bold text-teal-deep inline-flex items-center gap-2 disabled:opacity-60"
+                >
+                  <Download className="h-4 w-4" />
+                  {t.workflowExport}
+                </button>
+                {workflowRole === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => void loadAudit()}
+                    disabled={workflowBusy}
+                    className="min-h-[40px] rounded-full border border-teal-deep/20 px-4 text-[12px] font-bold text-teal-deep disabled:opacity-60"
+                  >
+                    {t.workflowAudit}
+                  </button>
+                )}
+              </div>
+              {auditLogs.length > 0 && (
+                <div className="rounded-xl bg-aqua-mist p-3">
+                  <h3 className="text-[13px] font-extrabold text-ink">{t.workflowAuditAction}</h3>
+                  <ul className="mt-2 space-y-1 text-[12px] text-ink-muted">
+                    {auditLogs.slice(0, 5).map((entry) => (
+                      <li key={entry.id}>
+                        {entry.action} · {entry.role} · {entry.occurredAt ?? ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+          {workflowStatus && <p role="status" className="text-[13px] font-semibold text-healthy-text">{workflowStatus}</p>}
+          {workflowError && <p role="alert" className="text-[13px] font-semibold text-risk-text">{workflowError}</p>}
+        </section>
+
         {/* KPI row */}
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
           <Kpi
             icon={<AlertTriangle className="w-6 h-6" />}
             label={t.kpiClusters}
-            value={String(snapshot.clusters.length)}
-            tone={snapshot.clusters.length > 0 ? 'risk' : 'good'}
+            value={String(dashboardClusters.length)}
+            tone={dashboardClusters.length > 0 ? 'risk' : 'good'}
             sub={`D${day} · ${dateLabel(day)}`}
           />
           <Kpi
@@ -544,7 +883,7 @@ export const OfficerConsoleScreen: React.FC = () => {
                   >
                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                     <FlyTo target={focus} />
-                    {snapshot.clusters.map((c) => (
+                    {dashboardClusters.map((c) => (
                       <Circle
                         key={c.id}
                         center={[c.center.lat, c.center.lng]}
@@ -565,7 +904,7 @@ export const OfficerConsoleScreen: React.FC = () => {
                         </Popup>
                       </Circle>
                     ))}
-                    {snapshot.farms.map((f) => (
+                    {!(workflowRole && repositories.mode === 'firebase') && snapshot.farms.map((f) => (
                       <CircleMarker
                         key={f.farm.id}
                         center={[f.farm.lat, f.farm.lng]}
@@ -628,7 +967,7 @@ export const OfficerConsoleScreen: React.FC = () => {
 
             <div className="space-y-4">
               <h2 className="text-[16px] font-extrabold text-ink">
-                {t.alertsTitle} ({snapshot.clusters.length})
+                {t.alertsTitle} ({dashboardClusters.length})
               </h2>
               {clusterCards(true)}
             </div>

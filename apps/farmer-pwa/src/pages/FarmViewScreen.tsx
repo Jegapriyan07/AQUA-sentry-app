@@ -56,7 +56,6 @@ export const FarmViewScreen: React.FC = () => {
   }, []);
 
   const home = farms.find((f) => f.id === DEFAULT_FARM_ID)?.location ?? DEFAULT_FARM_CENTER;
-  const mapReports = reports.slice(0, 6);
 
   const runEvaluation = async () => {
     setRunning(true);
@@ -100,7 +99,7 @@ export const FarmViewScreen: React.FC = () => {
             </div>
           )}
 
-          {/* Farm map with report locations and flagged outbreak clusters */}
+          {/* Show only the current farmer's farm location */}
           <div className="bg-white rounded-[22px] p-3 shadow-card border border-teal-deep/5 space-y-2.5">
             <div className="flex items-center gap-2 px-1 text-[15px] font-extrabold text-ink">
               <MapPin className="w-4 h-4 text-teal-action" />
@@ -108,13 +107,8 @@ export const FarmViewScreen: React.FC = () => {
             </div>
             <div className="relative h-52 rounded-2xl overflow-hidden border border-teal-deep/10 bg-[#d8e8dc]">
               <FarmMap
-                language={language}
                 labels={t.farmView}
                 home={home}
-                farms={farms}
-                reports={mapReports}
-                highlightReportId={newReportId}
-                flaggedClusters={flagged}
               />
             </div>
             <button

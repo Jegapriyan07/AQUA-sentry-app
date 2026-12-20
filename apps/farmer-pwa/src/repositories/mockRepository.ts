@@ -11,6 +11,7 @@ import type {
   AlertRepository,
   AquaSentryRepositories,
   ClusterRepository,
+  OfficerWorkflowRepository,
   PondRepository,
   ReportRepository,
 } from './types';
@@ -432,11 +433,45 @@ export function createMockRepositories(): AquaSentryRepositories {
     },
   };
 
+  const workflowUnavailable = async (): Promise<never> => {
+    throw new Error('Investigator actions require VITE_DATA_MODE=firebase and the Firebase Functions emulator.');
+  };
+  const workflow: OfficerWorkflowRepository = {
+    async signIn() {
+      return workflowUnavailable();
+    },
+    async signOut() {
+      return workflowUnavailable();
+    },
+    async getClusters() {
+      return workflowUnavailable();
+    },
+    async assignVisit() {
+      return workflowUnavailable();
+    },
+    async recordLabResult() {
+      return workflowUnavailable();
+    },
+    async closeCase() {
+      return workflowUnavailable();
+    },
+    async sendTeluguAdvisory() {
+      return workflowUnavailable();
+    },
+    async exportCaseHistory() {
+      return workflowUnavailable();
+    },
+    async getAuditLog() {
+      return workflowUnavailable();
+    },
+  };
+
   return {
     ponds,
     reports,
     alerts,
     clusters,
+    workflow,
     classifier: new RuleBasedHealthClassifier(),
     mode: 'mock',
   };

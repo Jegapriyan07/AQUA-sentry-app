@@ -135,6 +135,12 @@ export interface NearbySummary {
   healthyCount: number;
   farms: Farm[];
   clusters: OutbreakCluster[];
+  advisories?: Array<{
+    id: string;
+    clusterId: string;
+    messageTe: string;
+    createdAt: string | null;
+  }>;
 }
 
 export interface RemedyItem {

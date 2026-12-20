@@ -4,11 +4,14 @@ service firebase.storage {
     match /reports/{farmId}/{allPaths=**} {
       allow read: if request.auth != null && (
         request.auth.token.role == 'officer' ||
-        request.auth.token.farmId == farmId
+        request.auth.token.role == 'admin' ||
+        (request.auth.token.role == 'farmer' && request.auth.token.farmId == farmId)
       );
       allow write: if request.auth != null
+        && request.auth.token.role == 'farmer'
         && request.auth.token.farmId == farmId
-        && request.resource.size < 5 * 1024 * 1024;
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|audio/.*');
     }
   }
 }

@@ -37,7 +37,20 @@ Connect USB at `115200 baud` and send newline-terminated commands:
 ## 4. Offline Outage Resilience
 If Wi-Fi drops, readings are stored in a **120-entry circular ring buffer** (2 hours at 60 s intervals) with NTP-synced UTC timestamps and automatically flushed when Wi-Fi reconnects.
 
-## 5. Optional MQTT WebSocket Feed
+## 5. Optional MQTT Live Feeds
 The farmer PWA can subscribe to an MQTT broker over secure WebSockets (`wss://`). Set `VITE_MQTT_WS_URL` and `VITE_MQTT_TOPIC` in the PWA's local environment. The default topic is `aquasentry/pond/+/reading`. Messages must contain JSON fields `temperature`, `ph`, `tds` and `salinity`, or use the existing serial sample line format. The PWA subscribes read-only and closes the connection when the insights screen is left. The device picker can save a node profile in the current browser; it does not provision an ESP32 or create a backend record by itself.
 
-The current ESP32 firmware posts readings through HTTPS to Firebase; it does not publish MQTT. MQTT therefore requires a separately configured broker bridge/publisher. Restrict broker ACLs to read-only access for the intended topic. Do not put reusable broker credentials in frontend `VITE_` variables because those values are public in the built app.
+### ESP32 to HiveMQ
+
+The ESP32 can use MQTT instead of its default HTTPS-to-Firebase transport. Copy `firmware/esp32-node/src/mqtt_secrets.example.h` to `firmware/esp32-node/src/mqtt_secrets.h`, then set the HiveMQ cluster hostname and device credentials. The local secrets file is ignored by Git. Build and upload with PlatformIO from the repository root:
+
+```powershell
+Copy-Item firmware\esp32-node\src\mqtt_secrets.example.h firmware\esp32-node\src\mqtt_secrets.h
+pio run -d firmware\esp32-node -t upload
+```
+
+With the example configuration, the node publishes QoS 1 JSON readings to `aquasentry/{farmId}/{pondId}/telemetry` and subscribes at QoS 1 to `aquasentry/+/+/telemetry`. The wildcard is a subscription filter only; the publisher always uses the concrete farm and pond IDs from its firmware configuration. Subscribed messages are logged to serial and are not treated as commands. The node only switches from HTTPS to MQTT when `MQTT_ENABLED` is set in the local secrets header.
+
+Port `1883` is unencrypted. Use it only on a trusted private network; anyone able to observe the connection can read traffic and broker credentials. This firmware configuration uses plain MQTT, so it will not connect to a HiveMQ endpoint that requires TLS; add TLS with certificate validation before using such an endpoint or exposing the broker over the internet. Restrict broker ACLs to each node's own telemetry publish topic and only the subscriptions it needs; the requested wildcard subscription grants visibility to all matching farms if permitted. QoS 1 can deliver duplicates, so downstream consumers should deduplicate using the payload timestamp and device/topic identity.
+
+The farmer PWA MQTT feed is separate and remains disabled unless `VITE_MQTT_WS_URL` is configured. Do not put reusable broker credentials in frontend `VITE_` variables because those values are public in the built app. MQTT telemetry is not written to Firestore unless a broker bridge/consumer is configured.

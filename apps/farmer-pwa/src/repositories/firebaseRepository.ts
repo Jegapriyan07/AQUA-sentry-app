@@ -1,13 +1,13 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   connectAuthEmulator,
+  getIdTokenResult,
   getAuth,
+  signOut,
   signInWithEmailAndPassword,
   type Auth,
 } from 'firebase/auth';
 import {
-  GeoPoint as FsGeoPoint,
-  addDoc,
   collection,
   connectFirestoreEmulator,
   doc,
@@ -29,8 +29,8 @@ import {
   uploadString,
   type FirebaseStorage,
 } from 'firebase/storage';
-import { CLUSTER_RADIUS_KM, DEFAULT_FARM_CENTER, DEFAULT_FARM_ID } from '../config/constants';
-import { DEFAULT_REMEDIES, haversineKm } from '../data/mockSeed';
+import { CLUSTER_RADIUS_KM, DEFAULT_FARM_CENTER } from '../config/constants';
+import { DEFAULT_REMEDIES } from '../data/mockSeed';
 import { RuleBasedHealthClassifier } from '../services/classifier';
 import {
   enqueueOfflineReport,
@@ -38,6 +38,7 @@ import {
   removeQueuedReport,
 } from '../services/offlineQueue';
 import type {
+  DeviceInfo,
   EvaluationMetrics,
   Farm,
   FarmerReport,
@@ -51,6 +52,7 @@ import type {
   AlertRepository,
   AquaSentryRepositories,
   ClusterRepository,
+  OfficerWorkflowRepository,
   PondRepository,
   ReportRepository,
 } from './types';
@@ -83,20 +85,154 @@ function initFirebaseClients(): {
 
 export function createFirebaseRepositories(): AquaSentryRepositories {
   const { auth, db, storage } = initFirebaseClients();
-  const analyticsUrl = import.meta.env.VITE_ANALYTICS_URL || 'http://127.0.0.1:8000';
+  const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID || 'aquasentry-demo';
+  const workflowUrl =
+    import.meta.env.VITE_FUNCTIONS_URL ||
+    (import.meta.env.VITE_USE_EMULATOR === 'true'
+      ? `http://127.0.0.1:5001/${projectId}/us-central1/officerWorkflow`
+      : `https://us-central1-${projectId}.cloudfunctions.net/officerWorkflow`);
   let localRemedies: RemedyItem[] = DEFAULT_REMEDIES.map((r) => ({ ...r }));
   let gapSimulated = false;
+  let pendingAuth: Promise<string> | null = null;
+  const demoDevices: DeviceInfo[] = [
+    {
+      id: 'firebase-demo-a1',
+      name: 'AquaNode Demo · A1',
+      kind: 'node',
+      pondId: 'pond-A1',
+      pondLabel: 'Pond A1 · Healthy',
+      firmware: 'simulated',
+    },
+    {
+      id: 'firebase-demo-b2',
+      name: 'AquaNode Demo · B2',
+      kind: 'node',
+      pondId: 'pond-B2',
+      pondLabel: 'Pond B2 · Watch',
+      firmware: 'simulated',
+    },
+    {
+      id: 'firebase-demo-c3',
+      name: 'AquaNode Demo · C3',
+      kind: 'node',
+      pondId: 'pond-C3',
+      pondLabel: 'Pond C3 · High risk',
+      firmware: 'simulated',
+    },
+  ];
 
-  async function ensureAuth(): Promise<string> {
-    if (auth.currentUser) return auth.currentUser.uid;
-    const email = import.meta.env.VITE_DEMO_FARMER_EMAIL || 'farmer@aquasentry.demo';
-    const pass = import.meta.env.VITE_DEMO_FARMER_PASSWORD || 'demo-password';
-    const cred = await signInWithEmailAndPassword(auth, email, pass);
-    return cred.user.uid;
+  function ensureAuth(): Promise<string> {
+    if (auth.currentUser) return Promise.resolve(auth.currentUser.uid);
+    const email = import.meta.env.VITE_DEMO_FARMER_EMAIL;
+    const pass = import.meta.env.VITE_DEMO_FARMER_PASSWORD;
+    if (!email || !pass) {
+      return Promise.reject(
+        new Error('Set VITE_DEMO_FARMER_EMAIL and VITE_DEMO_FARMER_PASSWORD in the local environment.')
+      );
+    }
+    if (!pendingAuth) {
+      pendingAuth = signInWithEmailAndPassword(auth, email, pass)
+        .then((credential) => credential.user.uid)
+        .finally(() => {
+          pendingAuth = null;
+        });
+    }
+    return pendingAuth;
   }
 
+  async function workflowRequest<T>(
+    path: string,
+    method: 'GET' | 'POST',
+    body?: unknown
+  ): Promise<T> {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Sign in with an officer or admin account first.');
+    const token = await user.getIdToken();
+    const response = await fetch(`${workflowUrl}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    if (!response.ok) {
+      let message = `Investigator API returned ${response.status}`;
+      try {
+        const error = (await response.json()) as { error?: string };
+        if (error.error) message = error.error;
+      } catch {
+        // Keep the HTTP status when an error response is not JSON.
+      }
+      throw new Error(message);
+    }
+    return (await response.json()) as T;
+  }
+
+  const workflow: OfficerWorkflowRepository = {
+    async signIn(email, password) {
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      const token = await getIdTokenResult(credential.user, true);
+      const role = token.claims.role;
+      if (role !== 'officer' && role !== 'admin') {
+        await signOut(auth);
+        throw new Error('This account does not have fisheries officer or admin access.');
+      }
+      return role;
+    },
+    async signOut() {
+      await signOut(auth);
+    },
+    async getClusters() {
+      const response = await workflowRequest<{ clusters: OutbreakCluster[] }>('/clusters', 'GET');
+      return response.clusters;
+    },
+    async assignVisit(clusterId, assignedTo, visitAt) {
+      await workflowRequest('/cases/assign', 'POST', {
+        action: 'assignVisit',
+        clusterId,
+        assignedTo,
+        visitAt,
+      });
+    },
+    async recordLabResult(clusterId, result) {
+      await workflowRequest('/cases/lab', 'POST', { action: 'recordLab', clusterId, result });
+    },
+    async closeCase(clusterId, reason) {
+      await workflowRequest('/cases/close', 'POST', { action: 'closeCase', clusterId, reason });
+    },
+    async sendTeluguAdvisory(clusterId, messageTe) {
+      return workflowRequest('/advisories', 'POST', { action: 'sendAdvisory', clusterId, messageTe });
+    },
+    async exportCaseHistory() {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Sign in with an officer or admin account first.');
+      const response = await fetch(`${workflowUrl}/cases.csv`, {
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+      });
+      if (!response.ok) throw new Error(`Case history export returned ${response.status}`);
+      return response.text();
+    },
+    async getAuditLog() {
+      const response = await workflowRequest<{ logs: Awaited<ReturnType<OfficerWorkflowRepository['getAuditLog']>> }>(
+        '/audit',
+        'GET'
+      );
+      return response.logs;
+    },
+  };
+
   const ponds: PondRepository = {
+    listDevices() {
+      return demoDevices;
+    },
+    async connectDevice(deviceId) {
+      const device = demoDevices.find((item) => item.id === deviceId);
+      if (!device) throw new Error(`Unknown Firebase demo device: ${deviceId}`);
+      return device;
+    },
     async getLatestReading(farmId, pondId) {
+      await ensureAuth();
       const q = query(
         collection(db, 'farms', farmId, 'readings'),
         where('pondId', '==', pondId),
@@ -115,6 +251,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
     },
 
     async getReadingHistory(farmId, pondId, hours) {
+      await ensureAuth();
       const cutoff = new Date(Date.now() - hours * 3600 * 1000).toISOString();
       const q = query(
         collection(db, 'farms', farmId, 'readings'),
@@ -127,27 +264,59 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
     },
 
     subscribeLatestReading(farmId, pondId, cb) {
-      const q = query(
-        collection(db, 'farms', farmId, 'readings'),
-        where('pondId', '==', pondId),
-        orderBy('timestamp', 'desc'),
-        limit(1)
-      );
-      return onSnapshot(q, (snap) => {
-        if (!snap.empty) {
-          const d = snap.docs[0];
-          cb({ id: d.id, ...(d.data() as Omit<PondReading, 'id'>) });
-        }
-      });
+      let unsubscribe: (() => void) | undefined;
+      let cancelled = false;
+      void ensureAuth()
+        .then(() => {
+          if (cancelled) return;
+          const q = query(
+            collection(db, 'farms', farmId, 'readings'),
+            where('pondId', '==', pondId),
+            orderBy('timestamp', 'desc'),
+            limit(1)
+          );
+          unsubscribe = onSnapshot(q, (snap) => {
+            if (!snap.empty) {
+              const d = snap.docs[0];
+              cb({ id: d.id, ...(d.data() as Omit<PondReading, 'id'>) });
+            }
+          }, (error) => {
+            console.error('Pond readings subscription failed', error.code);
+          });
+        })
+        .catch((error: unknown) => {
+          console.error('Pond readings authentication failed', error instanceof Error ? error.message : 'unknown error');
+        });
+      return () => {
+        cancelled = true;
+        unsubscribe?.();
+      };
     },
   };
 
   const reports: ReportRepository = {
     async listReports(farmId) {
+      await ensureAuth();
+      const user = auth.currentUser;
+      if (!user) throw new Error('Authentication is required to load farmer reports.');
+      const { claims } = await getIdTokenResult(user);
       const queued = await getQueuedReports().catch(() => []);
-      const q = farmId
-        ? query(collection(db, 'reports'), where('farmId', '==', farmId), orderBy('timestamp', 'desc'))
-        : query(collection(db, 'reports'), orderBy('timestamp', 'desc'));
+      let q;
+      if (claims.role === 'farmer' && typeof claims.farmId === 'string') {
+        if (farmId && farmId !== claims.farmId) throw new Error('Farm reports are only available to their registered owner.');
+        q = query(
+          collection(db, 'reports'),
+          where('farmId', '==', claims.farmId),
+          where('ownerUid', '==', user.uid),
+          orderBy('timestamp', 'desc')
+        );
+      } else if (claims.role === 'officer' || claims.role === 'admin') {
+        q = farmId
+          ? query(collection(db, 'reports'), where('farmId', '==', farmId), orderBy('timestamp', 'desc'))
+          : query(collection(db, 'reports'), orderBy('timestamp', 'desc'));
+      } else {
+        throw new Error('The signed-in account does not have a report-reading role.');
+      }
       const snap = await getDocs(q);
       const remote: FarmerReport[] = snap.docs.map((d) => {
         const data = d.data();
@@ -181,7 +350,13 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
         return queued;
       }
 
-      const uid = await ensureAuth();
+      await ensureAuth();
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error('Farmer authentication is required to submit a report.');
+      const tokenResult = await getIdTokenResult(currentUser);
+      if (tokenResult.claims.role !== 'farmer' || tokenResult.claims.farmId !== input.farmId) {
+        throw new Error('The signed-in account is not authorized to report for this farm.');
+      }
       let photoUrl: string | undefined;
       let voiceNoteUrl: string | undefined;
 
@@ -196,9 +371,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
         voiceNoteUrl = await getDownloadURL(aRef);
       }
 
-      const docRef = await addDoc(collection(db, 'reports'), {
-        ownerUid: uid,
-        farmId: input.farmId,
+      const response = await workflowRequest<{ id: string }>('/reports', 'POST', {
         pondId: input.pondId,
         timestamp: input.timestamp,
         mortality: input.mortality,
@@ -208,11 +381,10 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
         photoUrl: photoUrl ?? null,
         voiceNoteUrl: voiceNoteUrl ?? null,
         voiceTranscript: input.voiceTranscript ?? null,
-        location: new FsGeoPoint(input.location.lat, input.location.lng),
         language: input.language,
       });
 
-      return { ...input, id: docRef.id, photoUrl, voiceNoteUrl, syncStatus: 'synced' };
+      return { ...input, id: response.id, photoUrl, voiceNoteUrl, syncStatus: 'synced' };
     },
 
     async syncOfflineQueue() {
@@ -229,8 +401,22 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
   };
 
   async function fetchFarms(): Promise<Farm[]> {
-    const snap = await getDocs(collection(db, 'farms'));
-    return snap.docs.map((d) => {
+    await ensureAuth();
+    const user = auth.currentUser;
+    if (!user) throw new Error('Authentication is required to load farm data.');
+    const { claims } = await getIdTokenResult(user);
+    const role = claims.role;
+    let docs;
+    if (role === 'officer' || role === 'admin') {
+      const snap = await getDocs(collection(db, 'farms'));
+      docs = snap.docs;
+    } else if (role === 'farmer' && typeof claims.farmId === 'string') {
+      const snap = await getDoc(doc(db, 'farms', claims.farmId));
+      docs = snap.exists() ? [snap] : [];
+    } else {
+      throw new Error('The signed-in account does not have a farm-data role.');
+    }
+    return docs.map((d) => {
       const data = d.data();
       const loc = data.location
         ? { lat: data.location.latitude, lng: data.location.longitude }
@@ -253,23 +439,12 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
   }
 
   const alerts: AlertRepository = {
-    async getNearbySummary(farmId, radiusKm = CLUSTER_RADIUS_KM): Promise<NearbySummary> {
-      const all = await fetchFarms();
-      const centerFarm = all.find((f) => f.id === farmId) ?? all[0];
-      const center = centerFarm?.location ?? DEFAULT_FARM_CENTER;
-      const nearby = all.filter(
-        (f) => f.id !== (centerFarm?.id ?? DEFAULT_FARM_ID) && haversineKm(center, f.location) <= radiusKm
+    async getNearbySummary(_farmId, radiusKm = CLUSTER_RADIUS_KM): Promise<NearbySummary> {
+      await ensureAuth();
+      return workflowRequest<NearbySummary>(
+        `/nearby-summary?radiusKm=${encodeURIComponent(String(radiusKm))}`,
+        'GET'
       );
-      const cluSnap = await getDocs(collection(db, 'clusters'));
-      const clus = cluSnap.docs.map((d) => d.data() as OutbreakCluster);
-      return {
-        radiusKm,
-        highRiskCount: nearby.filter((f) => f.riskLevel === 'high').length,
-        watchCount: nearby.filter((f) => f.riskLevel === 'watch').length,
-        healthyCount: nearby.filter((f) => f.riskLevel === 'healthy').length,
-        farms: nearby,
-        clusters: clus,
-      };
     },
     getAllFarms: fetchFarms,
     async getRemedies() {
@@ -282,6 +457,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
 
   const clusters: ClusterRepository = {
     async getClusters() {
+      await ensureAuth();
       const snap = await getDocs(collection(db, 'clusters'));
       return snap.docs.map((d) => {
         const data = d.data() as OutbreakCluster;
@@ -295,13 +471,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
       gapSimulated = enabled;
     },
     async runEvaluation(simulateGap): Promise<EvaluationMetrics> {
-      const resp = await fetch(`${analyticsUrl}/evaluate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ simulate_gap: simulateGap }),
-      });
-      if (!resp.ok) throw new Error(`Analytics /evaluate failed: ${resp.status}`);
-      return (await resp.json()) as EvaluationMetrics;
+      return workflowRequest<EvaluationMetrics>('/evaluate', 'POST', { simulate_gap: simulateGap });
     },
   };
 
@@ -310,6 +480,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
     reports,
     alerts,
     clusters,
+    workflow,
     classifier: new RuleBasedHealthClassifier(),
     mode: 'firebase',
   };

@@ -6,4 +6,8 @@ firebase-debug.log
 firestore-debug.log
 __pycache__/
 *.py[cod]
+.coverage
+htmlcov/
 apps/farmer-pwa/dist/
+firmware/esp32-node/src/mqtt_secrets.h
+firmware/esp32-node/.pio/

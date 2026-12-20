@@ -2,11 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FlaskConical, ShieldAlert, Smartphone, Wifi, WifiOff } from 'lucide-react';
 import { TRANSLATIONS, type Translations } from '../i18n/translations';
+import { DEFAULT_FARM_ID } from '../config/constants';
+import { getRepositories } from '../repositories';
 import { useAppStore, type TextScale } from '../store/useAppStore';
 import { A11yPanel } from './A11yPanel';
 import { DeviceBar, DeviceSheet } from './DeviceBar';
 import { FarmerWalkthrough } from './FarmerWalkthrough';
-import { IdleListenNudge } from './IdleListenNudge';
 import { SimulationOverlay } from './SimulationOverlay';
 import { subscribeMqttSensor } from '../services/mqttSensor';
 
@@ -52,6 +53,19 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
 
   useEffect(() => {
     if (!activeDevice) return;
+    const repositories = getRepositories();
+    if (repositories.mode === 'firebase') {
+      setDeviceState('connecting');
+      return repositories.ponds.subscribeLatestReading(
+        DEFAULT_FARM_ID,
+        activeDevice.pondId,
+        (reading) => {
+          setLatestReading(reading);
+          setDeviceState('live');
+        }
+      );
+    }
+
     const isCustomNode = activeDevice.id.startsWith('custom-');
     let lastError = '';
     return subscribeMqttSensor(
@@ -183,7 +197,6 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
         </main>
 
         <SimulationOverlay />
-        <IdleListenNudge />
 
         {/* Mobile bottom quick switcher for Officer / test controls */}
         <div className="sm:hidden flex items-center justify-between gap-1 px-2.5 py-1.5 bg-white/95 border-t border-teal-deep/10 text-[10.5px] shrink-0">

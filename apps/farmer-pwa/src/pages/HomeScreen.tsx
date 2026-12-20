@@ -16,7 +16,6 @@ import {
 import { AquaSentryWordmark } from '../components/BrandMark';
 import { HomeWeatherCard } from '../components/HomeWeatherCard';
 import { LanguagePicker } from '../components/LanguagePicker';
-import { useRegisterListen } from '../components/IdleListenNudge';
 import { TRANSLATIONS } from '../i18n/translations';
 import { loc } from '../i18n/localize';
 import { isSpeechRecognitionSupported, startVoiceRecognition } from '../services/speech';
@@ -27,9 +26,10 @@ export const HomeScreen: React.FC = () => {
   const { language, speak, isSpeaking, showToast } = useAppStore();
   const t = TRANSLATIONS[language];
   const [listeningVoice, setListeningVoice] = useState(false);
-  useRegisterListen(t.home.listenScript);
+  const [logoOpenKey, setLogoOpenKey] = useState(0);
 
   const handleTapSpeak = () => {
+    setLogoOpenKey((key) => key + 1);
     if (!isSpeechRecognitionSupported()) {
       showToast(t.home.voiceNotSupported);
       speak(t.home.listenScript);
@@ -90,11 +90,12 @@ export const HomeScreen: React.FC = () => {
         <button
           type="button"
           onClick={handleTapSpeak}
-          className="w-full hero-voice-card rounded-[26px] p-4 shadow-card border border-white/80 flex items-center gap-4 text-left active:scale-[0.99] transition min-h-[104px]"
+          className="w-full hero-voice-card rounded-[26px] p-4 border border-white/80 flex items-center gap-4 text-left active:scale-[0.99] transition min-h-[104px]"
         >
           <div
-            className={`w-16 h-16 rounded-full bg-teal-deep text-white flex items-center justify-center shrink-0 shadow-pill ${
-              listeningVoice ? 'ring-4 ring-teal-action/40 animate-pulse' : ''
+            key={logoOpenKey}
+            className={`voice-logo-shell w-16 h-16 rounded-full bg-teal-deep text-white flex items-center justify-center shrink-0 shadow-pill ${
+              listeningVoice ? 'voice-logo-listening ring-4 ring-teal-action/40' : ''
             }`}
           >
             {listeningVoice ? (

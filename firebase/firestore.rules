@@ -5,8 +5,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOfficer() {
-      return isSignedIn() && request.auth.token.role == 'officer';
+    function hasRole(role) {
+      return isSignedIn() && request.auth.token.role == role;
+    }
+
+    function isOfficerOrAdmin() {
+      return hasRole('officer') || hasRole('admin');
+    }
+
+    function isFarmer() {
+      return hasRole('farmer');
     }
 
     function isFarmOwner(farmId) {
@@ -16,40 +24,58 @@ service cloud.firestore {
       );
     }
 
-    // Farms collection: farmers can read/update their own farm; officers read all; signed-in farmers can view summary risk
     match /farms/{farmId} {
-      allow read: if isOfficer() || isFarmOwner(farmId);
-      allow create, update: if isOfficer() || isFarmOwner(farmId);
-      allow delete: if isOfficer();
+      allow read: if isOfficerOrAdmin() || isFarmOwner(farmId);
+      allow create, update: if isOfficerOrAdmin();
+      allow delete: if isOfficerOrAdmin();
 
       match /readings/{readingId} {
-        allow read: if isOfficer() || isFarmOwner(farmId);
-        // ESP32 writes via Cloud Function admin SDK; farmers may write demo/manual readings only for own farm
-        allow write: if isOfficer() || isFarmOwner(farmId);
+        allow read: if isOfficerOrAdmin() || (isFarmer() && isFarmOwner(farmId));
+        allow write: if isOfficerOrAdmin();
+      }
+
+      match /advisories/{advisoryId} {
+        allow read: if isOfficerOrAdmin() || (isFarmer() && isFarmOwner(farmId));
+        allow write: if false;
       }
     }
 
-    // Farmer reports: farmers write/read only their own farmId; officers read all
     match /reports/{reportId} {
-      allow read: if isOfficer() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
-      allow create: if isSignedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && isFarmOwner(request.resource.data.farmId);
-      allow update, delete: if isOfficer();
+      allow read: if isOfficerOrAdmin() || (isFarmer() && resource.data.ownerUid == request.auth.uid);
+      allow create: if false;
+      allow update, delete: if isOfficerOrAdmin();
     }
 
-    // Regional alerts & clusters: readable by authenticated farmers (within region) and officers; written by backend/officers
     match /alerts/{alertId} {
-      allow read: if isSignedIn();
-      allow write: if isOfficer();
+      allow read: if isOfficerOrAdmin();
+      allow write: if isOfficerOrAdmin();
     }
 
     match /clusters/{clusterId} {
-      allow read: if isSignedIn();
-      allow write: if isOfficer();
+      allow read: if isOfficerOrAdmin();
+      allow write: if isOfficerOrAdmin();
     }
 
-    // Device tokens: backend admin SDK only
+    match /cases/{clusterId} {
+      allow read: if isOfficerOrAdmin();
+      allow create, update: if isOfficerOrAdmin();
+      allow delete: if false;
+    }
+
+    match /auditLogs/{auditId} {
+      allow read: if hasRole('admin');
+      allow write: if false;
+    }
+
+    match /advisories/{advisoryId} {
+      allow read: if isOfficerOrAdmin();
+      allow write: if false;
+    }
+
+    match /rateLimits/{rateLimitId} {
+      allow read, write: if false;
+    }
+
     match /devices/{deviceId} {
       allow read, write: if false;
     }
