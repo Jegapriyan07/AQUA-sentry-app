@@ -290,6 +290,8 @@ export interface Translations {
     recommendedOfficerAction: string;
     runEvaluation: string;
     runningEvaluation: string;
+    evaluationNotRun: string;
+    evaluationFailed: string;
     detectionRate: string;
     falseAlarmRate: string;
     medianDelay: string;
@@ -309,6 +311,7 @@ export interface Translations {
     kpiReporting: string;
     kpiDetection: string;
     farmsUnit: string;
+    pondsUnit: string;
     mapTitle: string;
     legendHealthy: string;
     legendWatch: string;
@@ -669,6 +672,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       recommendedOfficerAction: 'Recommended Officer Action',
       runEvaluation: 'Run Evaluation',
       runningEvaluation: 'Running ST-DBSCAN Evaluation…',
+      evaluationNotRun: 'Not evaluated yet',
+      evaluationFailed: 'Evaluation failed',
       detectionRate: 'Detection Rate',
       falseAlarmRate: 'False Alarm Rate',
       medianDelay: 'Median Detection Delay',
@@ -690,6 +695,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       kpiReporting: 'Farms reporting',
       kpiDetection: 'Detection rate',
       farmsUnit: 'farms',
+      pondsUnit: 'ponds',
       mapTitle: 'Outbreak map',
       legendHealthy: 'Normal',
       legendWatch: 'Watch',
@@ -714,7 +720,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confusionTitle: 'Confusion matrix',
       allTargetsMet: 'All targets met: ≥ 85% detection, ≤ 10% false alarms',
       targetsMissed: 'One or more targets missed',
-      datasetNote: 'Simulated dataset: 40 farms, 14 days, injected outbreaks vs. clean controls',
+      datasetNote: 'Evaluation dataset: 40 farms, 14 days, outbreak and clean-control scenarios',
       runGapTest: 'Run gap evaluation',
       runningGapTest: 'Replaying with missing and late reports…',
       gapResultTitle: 'Result with missing & late reports',
@@ -731,7 +737,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusFlagged: 'Flagged',
       noReportYet: 'No report',
       workflowTitle: 'Investigator workflow',
-      workflowHint: 'Sign in with an officer or admin account to manage cases and advisories.',
+      workflowHint: 'Manage cases and advisories according to your signed-in role.',
       workflowRequiresFirebase: 'Connect Firebase Auth and Functions to use role-protected investigator actions.',
       workflowEmail: 'Officer email',
       workflowPassword: 'Password',
@@ -1049,6 +1055,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       recommendedOfficerAction: 'అధికారి తీసుకోవాల్సిన చర్య',
       runEvaluation: 'మూల్యాంకనం నడుపు',
       runningEvaluation: 'ST-DBSCAN మూల్యాంకనం జరుగుతోంది…',
+      evaluationNotRun: 'ఇంకా మూల్యాంకనం కాలేదు',
+      evaluationFailed: 'మూల్యాంకనం విఫలమైంది',
       detectionRate: 'గుర్తింపు రేటు',
       falseAlarmRate: 'తప్పుడు హెచ్చరిక రేటు',
       medianDelay: 'సగటు ఆలస్యం',
@@ -1070,6 +1078,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       kpiReporting: 'నివేదిస్తున్న ఫామ్‌లు',
       kpiDetection: 'గుర్తింపు రేటు',
       farmsUnit: 'ఫామ్‌లు',
+      pondsUnit: 'చెరువులు',
       mapTitle: 'వ్యాప్తి మ్యాప్',
       legendHealthy: 'సాధారణం',
       legendWatch: 'పరిశీలన',
@@ -1094,7 +1103,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confusionTitle: 'కన్ఫ్యూజన్ మ్యాట్రిక్స్',
       allTargetsMet: 'అన్ని లక్ష్యాలు చేరాయి: ≥ 85% గుర్తింపు, ≤ 10% తప్పుడు హెచ్చరికలు',
       targetsMissed: 'ఒకటి లేదా అంతకంటే ఎక్కువ లక్ష్యాలు చేరలేదు',
-      datasetNote: 'సిమ్యులేటెడ్ డేటాసెట్: 40 ఫామ్‌లు, 14 రోజులు, ఉద్దేశపూర్వక వ్యాప్తులు vs సాధారణ నియంత్రణలు',
+      datasetNote: 'మూల్యాంకన డేటా: 40 ఫామ్‌లు, 14 రోజులు, వ్యాప్తి మరియు సాధారణ నియంత్రణ దృశ్యాలు',
       runGapTest: 'గ్యాప్ మూల్యాంకనం నడపండి',
       runningGapTest: 'తప్పిపోయిన, ఆలస్య నివేదికలతో పరీక్షిస్తోంది…',
       gapResultTitle: 'తప్పిపోయిన & ఆలస్య నివేదికలతో ఫలితం',
@@ -1111,7 +1120,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusFlagged: 'గుర్తించబడింది',
       noReportYet: 'నివేదిక లేదు',
       workflowTitle: 'దర్యాప్తు కార్యప్రవాహం',
-      workflowHint: 'కేసులు, సూచనలు నిర్వహించడానికి అధికారి లేదా అడ్మిన్ ఖాతాతో సైన్ ఇన్ చేయండి.',
+      workflowHint: 'మీ సైన్-ఇన్ పాత్రకు అనుగుణంగా కేసులు, సూచనలను నిర్వహించండి.',
       workflowRequiresFirebase: 'పాత్ర ఆధారిత దర్యాప్తు చర్యల కోసం Firebase Auth మరియు Functions కనెక్ట్ చేయండి.',
       workflowEmail: 'అధికారి ఇమెయిల్',
       workflowPassword: 'పాస్‌వర్డ్',
@@ -1429,6 +1438,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       recommendedOfficerAction: 'अधिकारी के लिए सुझाई कार्रवाई',
       runEvaluation: 'मूल्यांकन चलाएँ',
       runningEvaluation: 'ST-DBSCAN मूल्यांकन चल रहा है…',
+      evaluationNotRun: 'अभी मूल्यांकन नहीं हुआ',
+      evaluationFailed: 'मूल्यांकन विफल हुआ',
       detectionRate: 'पहचान दर',
       falseAlarmRate: 'झूठी चेतावनी दर',
       medianDelay: 'औसत पहचान विलंब',
@@ -1450,6 +1461,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       kpiReporting: 'रिपोर्ट करने वाले फार्म',
       kpiDetection: 'पहचान दर',
       farmsUnit: 'फार्म',
+      pondsUnit: 'तालाब',
       mapTitle: 'प्रकोप मानचित्र',
       legendHealthy: 'सामान्य',
       legendWatch: 'निगरानी',
@@ -1474,7 +1486,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confusionTitle: 'कन्फ़्यूज़न मैट्रिक्स',
       allTargetsMet: 'सभी लक्ष्य पूरे: ≥ 85% पहचान, ≤ 10% झूठी चेतावनी',
       targetsMissed: 'एक या अधिक लक्ष्य पूरे नहीं हुए',
-      datasetNote: 'सिमुलेटेड डेटासेट: 40 फार्म, 14 दिन, डाले गए प्रकोप बनाम सामान्य नियंत्रण',
+      datasetNote: 'मूल्यांकन डेटा: 40 फार्म, 14 दिन, प्रकोप और सामान्य नियंत्रण परिदृश्य',
       runGapTest: 'गैप मूल्यांकन चलाएँ',
       runningGapTest: 'गायब और देर से आई रिपोर्ट के साथ जाँच हो रही है…',
       gapResultTitle: 'गायब और देर से आई रिपोर्ट के साथ नतीजा',
@@ -1491,7 +1503,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       statusFlagged: 'चिह्नित',
       noReportYet: 'रिपोर्ट नहीं',
       workflowTitle: 'जाँच कार्यप्रवाह',
-      workflowHint: 'मामले और सलाह प्रबंधित करने के लिए अधिकारी या एडमिन खाते से साइन इन करें।',
+      workflowHint: 'अपनी साइन-इन भूमिका के अनुसार मामले और सलाह प्रबंधित करें।',
       workflowRequiresFirebase: 'भूमिका-सुरक्षित जाँच कार्रवाइयों के लिए Firebase Auth और Functions कनेक्ट करें।',
       workflowEmail: 'अधिकारी ईमेल',
       workflowPassword: 'पासवर्ड',

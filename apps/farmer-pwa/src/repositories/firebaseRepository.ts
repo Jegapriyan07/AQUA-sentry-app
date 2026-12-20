@@ -3,6 +3,7 @@ import {
   connectAuthEmulator,
   getIdTokenResult,
   getAuth,
+  onIdTokenChanged,
   signOut,
   signInWithEmailAndPassword,
   type Auth,
@@ -50,6 +51,8 @@ import type {
 } from '../types/domain';
 import type {
   AlertRepository,
+  AppRole,
+  AuthRepository,
   AquaSentryRepositories,
   ClusterRepository,
   OfficerWorkflowRepository,
@@ -93,7 +96,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
       : `https://us-central1-${projectId}.cloudfunctions.net/officerWorkflow`);
   let localRemedies: RemedyItem[] = DEFAULT_REMEDIES.map((r) => ({ ...r }));
   let gapSimulated = false;
-  let pendingAuth: Promise<string> | null = null;
+  let pendingSignInRole: AppRole | null = null;
   const demoDevices: DeviceInfo[] = [
     {
       id: 'firebase-demo-a1',
@@ -122,23 +125,74 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
   ];
 
   function ensureAuth(): Promise<string> {
-    if (auth.currentUser) return Promise.resolve(auth.currentUser.uid);
-    const email = import.meta.env.VITE_DEMO_FARMER_EMAIL;
-    const pass = import.meta.env.VITE_DEMO_FARMER_PASSWORD;
-    if (!email || !pass) {
-      return Promise.reject(
-        new Error('Set VITE_DEMO_FARMER_EMAIL and VITE_DEMO_FARMER_PASSWORD in the local environment.')
-      );
+    if (!auth.currentUser) {
+      return Promise.reject(new Error('Sign in before accessing AquaSentry data.'));
     }
-    if (!pendingAuth) {
-      pendingAuth = signInWithEmailAndPassword(auth, email, pass)
-        .then((credential) => credential.user.uid)
-        .finally(() => {
-          pendingAuth = null;
-        });
-    }
-    return pendingAuth;
+    return Promise.resolve(auth.currentUser.uid);
   }
+
+  const authentication: AuthRepository = {
+    subscribe(callback) {
+      let active = true;
+      const unsubscribe = onIdTokenChanged(auth, (user) => {
+        if (!user) {
+          callback(null);
+          return;
+        }
+        void getIdTokenResult(user).then(
+          (token) => {
+            const role = token.claims.role;
+            if (role === 'farmer' || role === 'officer' || role === 'admin') {
+              if (active) callback(pendingSignInRole && role !== pendingSignInRole ? null : role);
+              return;
+            }
+            if (active) callback(null);
+            if (!pendingSignInRole) {
+              void signOut(auth).catch((error: unknown) => {
+                console.error(
+                  'Could not sign out an account without a valid role.',
+                  error instanceof Error ? error.message : 'unknown error'
+                );
+              });
+            }
+          },
+          (error: unknown) => {
+            console.error(
+              'Could not verify the signed-in user role.',
+              error instanceof Error ? error.message : 'unknown error'
+            );
+            if (active) callback(null);
+          }
+        );
+      });
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    },
+    async signIn(email, password, expectedRole) {
+      pendingSignInRole = expectedRole;
+      try {
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        const token = await getIdTokenResult(credential.user, true);
+        const role = token.claims.role;
+        if (role !== 'farmer' && role !== 'officer' && role !== 'admin') {
+          await signOut(auth);
+          throw new Error('This account does not have an AquaSentry role.');
+        }
+        if (role !== expectedRole) {
+          await signOut(auth);
+          throw new Error(`This account does not have ${expectedRole} access.`);
+        }
+        return role;
+      } finally {
+        pendingSignInRole = null;
+      }
+    },
+    async signOut() {
+      await signOut(auth);
+    },
+  };
 
   async function workflowRequest<T>(
     path: string,
@@ -170,19 +224,6 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
   }
 
   const workflow: OfficerWorkflowRepository = {
-    async signIn(email, password) {
-      const credential = await signInWithEmailAndPassword(auth, email, password);
-      const token = await getIdTokenResult(credential.user, true);
-      const role = token.claims.role;
-      if (role !== 'officer' && role !== 'admin') {
-        await signOut(auth);
-        throw new Error('This account does not have fisheries officer or admin access.');
-      }
-      return role;
-    },
-    async signOut() {
-      await signOut(auth);
-    },
     async getClusters() {
       const response = await workflowRequest<{ clusters: OutbreakCluster[] }>('/clusters', 'GET');
       return response.clusters;
@@ -476,6 +517,7 @@ export function createFirebaseRepositories(): AquaSentryRepositories {
   };
 
   return {
+    auth: authentication,
     ponds,
     reports,
     alerts,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Camera, CheckCircle2, Clock, MapPin, Mic, Radar } from 'lucide-react';
+import { Camera, CheckCircle2, Clock, MapPin, Mic } from 'lucide-react';
 import {
   CartesianGrid,
   Line,
@@ -18,10 +18,8 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { getRepositories } from '../repositories';
 import { useAppStore } from '../store/useAppStore';
 import type {
-  EvaluationMetrics,
   Farm,
   FarmerReport,
-  OutbreakCluster,
   PondReading,
 } from '../types/domain';
 
@@ -35,9 +33,6 @@ export const FarmViewScreen: React.FC = () => {
   const [history, setHistory] = useState<PondReading[]>([]);
   const [reports, setReports] = useState<FarmerReport[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
-  const [flagged, setFlagged] = useState<OutbreakCluster[]>([]);
-  const [metrics, setMetrics] = useState<EvaluationMetrics | null>(null);
-  const [running, setRunning] = useState(false);
 
   useEffect(() => {
     const repos = getRepositories();
@@ -56,21 +51,6 @@ export const FarmViewScreen: React.FC = () => {
   }, []);
 
   const home = farms.find((f) => f.id === DEFAULT_FARM_ID)?.location ?? DEFAULT_FARM_CENTER;
-
-  const runEvaluation = async () => {
-    setRunning(true);
-    try {
-      const repos = getRepositories();
-      const [result, clusters] = await Promise.all([
-        repos.clusters.runEvaluation(false),
-        repos.clusters.getClusters(14),
-      ]);
-      setMetrics(result);
-      setFlagged(clusters);
-    } finally {
-      setRunning(false);
-    }
-  };
 
   const chartData = history.map((h) => ({
     label:
@@ -111,36 +91,6 @@ export const FarmViewScreen: React.FC = () => {
                 home={home}
               />
             </div>
-            <button
-              type="button"
-              onClick={() => void runEvaluation()}
-              disabled={running}
-              className="w-full min-h-[46px] rounded-full bg-teal-deep text-white px-4 py-2.5 flex items-center justify-center gap-2 text-[14px] font-bold disabled:opacity-70"
-            >
-              <Radar className={`w-4 h-4 ${running ? 'animate-spin' : ''}`} />
-              {running ? t.farmView.runningEvaluation : t.farmView.runEvaluation}
-            </button>
-            {metrics && (
-              <div className="flex flex-wrap gap-1.5">
-                <span
-                  className={`px-2.5 py-1 rounded-full text-[11.5px] font-extrabold ${
-                    flagged.length > 0 ? 'bg-risk-bg text-risk-text' : 'bg-healthy-bg text-healthy-text'
-                  }`}
-                >
-                  {flagged.length > 0
-                    ? `${t.farmView.flaggedCluster}: ${flagged
-                        .map((c) => `${c.id} · ${c.contributingFarmIds.length} ${t.farmView.farmsAffected}`)
-                        .join(', ')}`
-                    : t.farmView.noFlagged}
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-aqua-tint text-teal-deep text-[11.5px] font-bold">
-                  {t.farmView.detection} {(metrics.detectionRate * 100).toFixed(0)}%
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-aqua-tint text-teal-deep text-[11.5px] font-bold">
-                  {t.farmView.falseAlarms} {(metrics.falseAlarmRate * 100).toFixed(0)}%
-                </span>
-              </div>
-            )}
           </div>
           {/* Sensor Trends Card */}
           <div className="bg-white rounded-[22px] p-4 shadow-card border border-teal-deep/5 space-y-3">

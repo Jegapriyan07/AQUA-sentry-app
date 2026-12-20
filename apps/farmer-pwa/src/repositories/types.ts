@@ -58,9 +58,15 @@ export interface OfficerAuditRecord {
   occurredAt: string | null;
 }
 
-export interface OfficerWorkflowRepository {
-  signIn(email: string, password: string): Promise<'officer' | 'admin'>;
+export type AppRole = 'farmer' | 'officer' | 'admin';
+
+export interface AuthRepository {
+  subscribe(callback: (role: AppRole | null) => void): () => void;
+  signIn(email: string, password: string, expectedRole: AppRole): Promise<AppRole>;
   signOut(): Promise<void>;
+}
+
+export interface OfficerWorkflowRepository {
   getClusters(): Promise<OutbreakCluster[]>;
   assignVisit(clusterId: string, assignedTo: string, visitAt: string): Promise<void>;
   recordLabResult(clusterId: string, result: string): Promise<void>;
@@ -80,6 +86,7 @@ export interface HealthClassifier {
 }
 
 export interface AquaSentryRepositories {
+  auth: AuthRepository;
   ponds: PondRepository;
   reports: ReportRepository;
   alerts: AlertRepository;

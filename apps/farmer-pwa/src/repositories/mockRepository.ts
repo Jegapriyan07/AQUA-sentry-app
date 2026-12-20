@@ -8,7 +8,9 @@ import {
   haversineKm,
 } from '../data/mockSeed';
 import type {
+  AppRole,
   AlertRepository,
+  AuthRepository,
   AquaSentryRepositories,
   ClusterRepository,
   OfficerWorkflowRepository,
@@ -436,13 +438,37 @@ export function createMockRepositories(): AquaSentryRepositories {
   const workflowUnavailable = async (): Promise<never> => {
     throw new Error('Investigator actions require VITE_DATA_MODE=firebase and the Firebase Functions emulator.');
   };
-  const workflow: OfficerWorkflowRepository = {
-    async signIn() {
-      return workflowUnavailable();
+  let mockRole: AppRole | null = null;
+  const authListeners = new Set<(role: AppRole | null) => void>();
+  const publishMockRole = () => authListeners.forEach((listener) => listener(mockRole));
+  const mockAccounts: Record<AppRole, string> = {
+    farmer: 'farmer@aquasentry.demo',
+    officer: 'officer@aquasentry.demo',
+    admin: 'admin@aquasentry.demo',
+  };
+  const auth: AuthRepository = {
+    subscribe(callback) {
+      authListeners.add(callback);
+      callback(mockRole);
+      return () => authListeners.delete(callback);
+    },
+    async signIn(email, password, expectedRole) {
+      if (password !== 'demo-password') throw new Error('Invalid email or password.');
+      const role = (Object.keys(mockAccounts) as AppRole[]).find(
+        (accountRole) => mockAccounts[accountRole] === email
+      );
+      if (!role) throw new Error('Invalid email or password.');
+      if (role !== expectedRole) throw new Error(`This account does not have ${expectedRole} access.`);
+      mockRole = role;
+      publishMockRole();
+      return role;
     },
     async signOut() {
-      return workflowUnavailable();
+      mockRole = null;
+      publishMockRole();
     },
+  };
+  const workflow: OfficerWorkflowRepository = {
     async getClusters() {
       return workflowUnavailable();
     },
@@ -467,6 +493,7 @@ export function createMockRepositories(): AquaSentryRepositories {
   };
 
   return {
+    auth,
     ponds,
     reports,
     alerts,

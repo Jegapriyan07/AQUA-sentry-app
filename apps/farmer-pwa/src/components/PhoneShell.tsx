@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { FlaskConical, ShieldAlert, Smartphone, Wifi, WifiOff } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { FlaskConical, LogOut, Wifi, WifiOff } from 'lucide-react';
 import { TRANSLATIONS, type Translations } from '../i18n/translations';
 import { DEFAULT_FARM_ID } from '../config/constants';
 import { getRepositories } from '../repositories';
@@ -10,9 +10,12 @@ import { DeviceBar, DeviceSheet } from './DeviceBar';
 import { FarmerWalkthrough } from './FarmerWalkthrough';
 import { SimulationOverlay } from './SimulationOverlay';
 import { subscribeMqttSensor } from '../services/mqttSensor';
+import type { AppRole } from '../repositories/types';
 
 interface PhoneShellProps {
   children: React.ReactNode;
+  role: AppRole | null;
+  onSignOut: () => void;
 }
 
 const ROUTE_NAMES: Record<string, keyof Translations['nav']> = {
@@ -31,15 +34,15 @@ const ROUTE_NAMES: Record<string, keyof Translations['nav']> = {
 
 const TEXT_ZOOM: Record<TextScale, number> = { normal: 1, large: 1.15, xlarge: 1.3 };
 
-export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
+export const PhoneShell: React.FC<PhoneShellProps> = ({ children, role, onSignOut }) => {
   const { language, a11y, simStep, startSimulation, stopSimulation, isOnline, toast, activeDevice } = useAppStore();
   const setLatestReading = useAppStore((state) => state.setLatestReading);
   const setDeviceState = useAppStore((state) => state.setDeviceState);
   const showToast = useAppStore((state) => state.showToast);
   const t = TRANSLATIONS[language];
-  const navigate = useNavigate();
   const location = useLocation();
   const isOfficer = location.pathname.startsWith('/officer');
+  const isLogin = location.pathname === '/login';
   const zoom = TEXT_ZOOM[a11y.textScale];
   const simRunning = simStep >= 0;
   const toggleSimulation = () => (simRunning ? stopSimulation() : void startSimulation());
@@ -52,7 +55,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
   }, [a11y.background, a11y.highContrast, language]);
 
   useEffect(() => {
-    if (!activeDevice) return;
+    if (role !== 'farmer' || !activeDevice) return;
     const repositories = getRepositories();
     if (repositories.mode === 'firebase') {
       setDeviceState('connecting');
@@ -93,7 +96,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
       },
       activeDevice.pondId
     );
-  }, [activeDevice?.id, activeDevice?.pondId, setDeviceState, setLatestReading, showToast]);
+  }, [activeDevice?.id, activeDevice?.pondId, role, setDeviceState, setLatestReading, showToast]);
 
   // Speak the name of every screen the user opens (skipped on first load: browsers block autoplay speech).
   const lastPath = useRef(location.pathname);
@@ -115,6 +118,18 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
             {toast}
           </div>
         )}
+        {role && (
+          <div className="mx-4 mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="min-h-10 rounded-full border border-teal-deep/20 bg-white px-4 text-sm font-bold text-teal-deep inline-flex items-center gap-2"
+            >
+              <LogOut className="h-4 w-4" />
+              {t.officer.workflowSignOut}
+            </button>
+          </div>
+        )}
         <div style={{ zoom }}>{children}</div>
         <A11yPanel />
       </div>
@@ -123,41 +138,38 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
 
   return (
     <div className="min-h-screen w-full app-canvas flex flex-col items-center justify-center sm:py-5 sm:px-4">
-      {/* Desktop control strip (outside phone bezel) */}
-      <div className="hidden sm:flex flex-wrap items-center justify-center gap-2 mb-3 px-4 py-2 rounded-full bg-white/85 backdrop-blur border border-teal-deep/10 shadow-sm text-xs">
-        <div className="flex items-center gap-1 rounded-full bg-aqua-mist p-0.5 border border-teal-deep/10">
+      {!isLogin && (
+        <div className="hidden sm:flex flex-wrap items-center justify-center gap-2 mb-3 px-4 py-2 rounded-full bg-white/85 backdrop-blur border border-teal-deep/10 shadow-sm text-xs">
+          {role && (
+            <span className="px-3 py-1 font-semibold text-teal-deep">
+              {role === 'farmer' ? t.common.farmerMode : t.common.officerConsole} · {role}
+            </span>
+          )}
+          {role && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 border border-teal-deep/15 text-ink-muted"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              {t.officer.workflowSignOut}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => navigate('/')}
-            className="px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 transition bg-teal-deep text-white"
+            onClick={toggleSimulation}
+            className={`px-3 py-1 rounded-full font-semibold flex items-center gap-1 border transition ${
+              simRunning
+                ? 'bg-risk-accent text-white border-risk-accent'
+                : 'bg-white text-ink-muted border-teal-deep/15 hover:border-watch-accent'
+            }`}
+            title="Run the step-by-step alert simulation"
           >
-            <Smartphone className="w-3.5 h-3.5" />
-            {t.common.farmerMode}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/officer')}
-            className="px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 transition text-ink-muted hover:text-ink"
-          >
-            <ShieldAlert className="w-3.5 h-3.5" />
-            {t.common.officerConsole}
+            <FlaskConical className="w-3.5 h-3.5" />
+            {t.injectAnomaly}
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={toggleSimulation}
-          className={`px-3 py-1 rounded-full font-semibold flex items-center gap-1 border transition ${
-            simRunning
-              ? 'bg-risk-accent text-white border-risk-accent'
-              : 'bg-white text-ink-muted border-teal-deep/15 hover:border-watch-accent'
-          }`}
-          title="Run the step-by-step alert simulation"
-        >
-          <FlaskConical className="w-3.5 h-3.5" />
-          {t.injectAnomaly}
-        </button>
-      </div>
+      )}
 
       {/* Device Frame: full-screen on mobile, centered phone frame on desktop */}
       <div
@@ -177,15 +189,15 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
           </div>
         </div>
 
-        <DeviceBar />
+        {!isLogin && <DeviceBar />}
 
         {/* Offline / Toast status strip */}
-        {!isOnline && (
+        {!isLogin && !isOnline && (
           <div className="mx-3 mt-1 px-3 py-1.5 rounded-xl bg-watch-bg text-watch-text text-xs font-semibold text-center shrink-0">
             {t.offlineBanner}
           </div>
         )}
-        {toast && (
+        {!isLogin && toast && (
           <div className="mx-3 mt-1 px-3 py-1.5 rounded-xl bg-teal-deep text-white text-xs font-semibold text-center shrink-0">
             {toast}
           </div>
@@ -196,33 +208,28 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ children }) => {
           {children}
         </main>
 
-        <SimulationOverlay />
+        {!isLogin && <SimulationOverlay />}
 
-        {/* Mobile bottom quick switcher for Officer / test controls */}
-        <div className="sm:hidden flex items-center justify-between gap-1 px-2.5 py-1.5 bg-white/95 border-t border-teal-deep/10 text-[10.5px] shrink-0">
-          <button
-            type="button"
-            onClick={() => navigate('/officer')}
-            className="font-semibold text-teal-deep flex items-center gap-1 truncate"
-          >
-            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{t.common.officerConsole}</span>
-          </button>
-          <button
-            type="button"
-            onClick={toggleSimulation}
-            className={`px-2 py-0.5 rounded-full font-semibold shrink-0 ${
-              simRunning ? 'bg-risk-accent text-white' : 'bg-aqua-tint text-teal-deep'
-            }`}
-          >
-            {t.injectAnomaly}
-          </button>
-        </div>
+        {!isLogin && role && (
+          <div className="sm:hidden flex items-center justify-between gap-2 px-3 py-2 bg-white/95 border-t border-teal-deep/10 text-xs shrink-0">
+            <span className="font-semibold text-teal-deep">
+              {role === 'farmer' ? t.common.farmerMode : t.common.officerConsole} · {role}
+            </span>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="min-h-9 rounded-full px-3 font-semibold text-teal-deep inline-flex items-center gap-1.5"
+            >
+              <LogOut className="h-4 w-4" />
+              {t.officer.workflowSignOut}
+            </button>
+          </div>
+        )}
       </div>
 
       <A11yPanel />
-      <DeviceSheet />
-      <FarmerWalkthrough />
+      {!isLogin && <DeviceSheet />}
+      {!isLogin && <FarmerWalkthrough />}
     </div>
   );
 };

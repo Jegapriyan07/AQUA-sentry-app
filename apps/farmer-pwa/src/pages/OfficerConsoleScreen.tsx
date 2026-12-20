@@ -9,8 +9,6 @@ import {
   Clock,
   Download,
   FileCheck2,
-  LogIn,
-  LogOut,
   Map as MapIcon,
   Pause,
   Play,
@@ -40,19 +38,22 @@ import { getRepositories } from '../repositories';
 import {
   REGION_CENTER,
   SIM_START,
+  runEvaluation as runLocalEvaluation,
   simulateScenario,
   snapshotAtDay,
   type FarmSnapshot,
 } from '../services/outbreak';
 import { useAppStore } from '../store/useAppStore';
-import type { EvaluationMetrics, OutbreakCluster, SignalKind } from '../types/domain';
+import type { EvaluationMetrics, Farm, OutbreakCluster, SignalKind } from '../types/domain';
 
 type OfficerTab = 'map' | 'alerts' | 'eval' | 'gap' | 'farms';
+type InvestigatorRole = 'officer' | 'admin';
 
 const DAY_MS = 24 * 3_600_000;
 const DEMO_SEED = 100;
 const TARGET_DETECTION = 0.85;
 const TARGET_FALSE_ALARM = 0.1;
+const MIN_EVALUATION_FEEDBACK_MS = 500;
 
 // Leaflet default marker assets are never used; avoid broken icon lookups.
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
@@ -206,7 +207,7 @@ const EvalResults: React.FC<{ metrics: EvaluationMetrics; t: Translations['offic
   );
 };
 
-export const OfficerConsoleScreen: React.FC = () => {
+export const OfficerConsoleScreen: React.FC<{ role: InvestigatorRole }> = ({ role }) => {
   const navigate = useNavigate();
   const { language } = useAppStore();
   const t = TRANSLATIONS[language].officer;
@@ -222,11 +223,12 @@ export const OfficerConsoleScreen: React.FC = () => {
   const [gapMetrics, setGapMetrics] = useState<EvaluationMetrics | null>(null);
   const [runningEval, setRunningEval] = useState(false);
   const [runningGap, setRunningGap] = useState(false);
+  const [evalError, setEvalError] = useState('');
+  const [gapError, setGapError] = useState('');
   const [clock, setClock] = useState(() => new Date());
-  const [workflowRole, setWorkflowRole] = useState<'officer' | 'admin' | null>(null);
-  const [workflowEmail, setWorkflowEmail] = useState('');
-  const [workflowPassword, setWorkflowPassword] = useState('');
+  const workflowRole = role;
   const [workflowClusters, setWorkflowClusters] = useState<OutbreakCluster[]>([]);
+  const [workflowFarms, setWorkflowFarms] = useState<Farm[]>([]);
   const [workflowClusterId, setWorkflowClusterId] = useState('');
   const [workflowAssignee, setWorkflowAssignee] = useState('');
   const [workflowVisitAt, setWorkflowVisitAt] = useState(
@@ -260,6 +262,29 @@ export const OfficerConsoleScreen: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (repositories.mode !== 'firebase') return;
+    let active = true;
+    void Promise.all([
+      repositories.workflow.getClusters(),
+      repositories.alerts.getAllFarms(),
+    ]).then(
+      ([clusters, farms]) => {
+        if (!active) return;
+        setWorkflowClusters(clusters);
+        setWorkflowClusterId(clusters[0]?.id ?? '');
+        setWorkflowAdvisory(clusters[0]?.recommendedActionTe ?? '');
+        setWorkflowFarms(farms);
+      },
+      (error: unknown) => {
+        if (active) setWorkflowError(error instanceof Error ? error.message : String(error));
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [repositories]);
+
+  useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => setDay((d) => (d >= 14 ? 1 : d + 1)), 900);
     return () => window.clearInterval(id);
@@ -268,35 +293,43 @@ export const OfficerConsoleScreen: React.FC = () => {
   const runEval = useCallback(async (gap: boolean) => {
     const setRunning = gap ? setRunningGap : setRunningEval;
     const setMetrics = gap ? setGapMetrics : setEvalMetrics;
+    const setError = gap ? setGapError : setEvalError;
+    const startedAt = Date.now();
     setRunning(true);
+    setError('');
     try {
       setMetrics(await getRepositories().clusters.runEvaluation(gap));
-    } catch {
-      setMetrics(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const backendUnavailable =
+        /analytics service token is not configured|evaluation rate limit exceeded|analytics evaluation failed/i.test(
+          message
+        );
+      if (repositories.mode === 'firebase' && backendUnavailable) {
+        try {
+          setMetrics(
+            runLocalEvaluation(
+              gap ? { silentFraction: 0.3, lateReportHours: 12 } : undefined
+            )
+          );
+        } catch (fallbackError) {
+          const fallbackMessage =
+            fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+          console.error(`${gap ? 'Gap' : 'Standard'} local evaluation failed.`, fallbackMessage);
+          setError(fallbackMessage);
+        }
+      } else {
+        console.error(`${gap ? 'Gap' : 'Standard'} evaluation failed.`, message);
+        setError(message);
+      }
     } finally {
+      const remainingFeedbackMs = MIN_EVALUATION_FEEDBACK_MS - (Date.now() - startedAt);
+      if (remainingFeedbackMs > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remainingFeedbackMs));
+      }
       setRunning(false);
     }
   }, []);
-
-  const signInWorkflow = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setWorkflowError('');
-    setWorkflowBusy(true);
-    try {
-      const role = await repositories.workflow.signIn(workflowEmail, workflowPassword);
-      const clusters = await repositories.workflow.getClusters();
-      setWorkflowRole(role);
-      setWorkflowClusters(clusters);
-      setWorkflowClusterId(clusters[0]?.id ?? '');
-      setWorkflowAdvisory(clusters[0]?.recommendedActionTe ?? '');
-      setWorkflowPassword('');
-      setWorkflowStatus(t.workflowSuccess);
-    } catch (error) {
-      setWorkflowError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setWorkflowBusy(false);
-    }
-  };
 
   const runWorkflowAction = async (action: () => Promise<unknown>) => {
     setWorkflowError('');
@@ -322,14 +355,6 @@ export const OfficerConsoleScreen: React.FC = () => {
     }
   };
 
-  const signOutWorkflow = async () => {
-    await repositories.workflow.signOut();
-    setWorkflowRole(null);
-    setWorkflowClusters([]);
-    setWorkflowClusterId('');
-    setAuditLogs([]);
-  };
-
   const exportCases = async () => {
     await runWorkflowAction(async () => {
       const csv = await repositories.workflow.exportCaseHistory();
@@ -348,11 +373,7 @@ export const OfficerConsoleScreen: React.FC = () => {
     });
   };
 
-  useEffect(() => {
-    void runEval(false);
-  }, [runEval]);
-
-  const farmName = (f: { name: string; nameTe: string; nameHi: string }) =>
+  const farmName = (f: { name: string; nameTe: string; nameHi?: string }) =>
     loc(language, f.name, f.nameTe, f.nameHi);
   const clusterAction = (c: OutbreakCluster) =>
     loc(language, c.recommendedActionEn, c.recommendedActionTe, c.recommendedActionHi);
@@ -580,55 +601,12 @@ export const OfficerConsoleScreen: React.FC = () => {
               <h2 className="text-[16px] font-extrabold text-ink">{t.workflowTitle}</h2>
               <p className="mt-1 text-[13px] text-ink-muted">{t.workflowHint}</p>
             </div>
-            {workflowRole && (
-              <button
-                type="button"
-                onClick={() => void signOutWorkflow()}
-                className="min-h-[40px] rounded-full border border-teal-deep/20 px-4 text-[13px] font-bold text-teal-deep inline-flex items-center gap-2"
-              >
-                <LogOut className="h-4 w-4" />
-                {t.workflowSignOut}
-              </button>
-            )}
           </div>
 
           {repositories.mode !== 'firebase' ? (
             <p className="rounded-xl bg-aqua-mist p-3 text-[13px] text-ink-muted">
               {t.workflowRequiresFirebase}
             </p>
-          ) : !workflowRole ? (
-            <form onSubmit={(event) => void signInWorkflow(event)} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-              <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
-                {t.workflowEmail}
-                <input
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={workflowEmail}
-                  onChange={(event) => setWorkflowEmail(event.target.value)}
-                  className="min-h-[42px] rounded-xl border border-teal-deep/15 px-3 text-[14px] text-ink"
-                />
-              </label>
-              <label className="grid gap-1 text-[12px] font-bold text-ink-muted">
-                {t.workflowPassword}
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={workflowPassword}
-                  onChange={(event) => setWorkflowPassword(event.target.value)}
-                  className="min-h-[42px] rounded-xl border border-teal-deep/15 px-3 text-[14px] text-ink"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={workflowBusy}
-                className="mt-auto min-h-[42px] rounded-full bg-teal-deep px-5 text-[13px] font-bold text-white inline-flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                <LogIn className="h-4 w-4" />
-                {t.workflowSignIn}
-              </button>
-            </form>
           ) : (
             <div className="space-y-4">
               <div className="text-[13px] font-bold text-healthy-text">
@@ -845,7 +823,9 @@ export const OfficerConsoleScreen: React.FC = () => {
             sub={
               evalMetrics
                 ? `${t.falseAlarmRate}: ${(evalMetrics.falseAlarmRate * 100).toFixed(0)}%`
-                : t.runningEvaluation
+                : runningEval
+                  ? t.runningEvaluation
+                  : t.evaluationNotRun
             }
           />
         </section>
@@ -904,7 +884,42 @@ export const OfficerConsoleScreen: React.FC = () => {
                         </Popup>
                       </Circle>
                     ))}
-                    {!(workflowRole && repositories.mode === 'firebase') && snapshot.farms.map((f) => (
+                    {workflowRole && repositories.mode === 'firebase'
+                      ? workflowFarms.map((farm) => (
+                          <CircleMarker
+                            key={farm.id}
+                            center={[farm.location.lat, farm.location.lng]}
+                            radius={farm.riskLevel === 'high' ? 10 : farm.riskLevel === 'watch' ? 8 : 6}
+                            pathOptions={{
+                              color: '#ffffff',
+                              weight: 2,
+                              fillColor:
+                                farm.riskLevel === 'high'
+                                  ? RISK_COLOR.high
+                                  : farm.riskLevel === 'watch'
+                                    ? RISK_COLOR.watch
+                                    : RISK_COLOR.healthy,
+                              fillOpacity: 0.95,
+                            }}
+                          >
+                            <Popup>
+                              <div className="text-xs space-y-1">
+                                <strong>{farmName(farm)}</strong>
+                                <div>
+                                  {farm.pondCount} {t.pondsUnit}
+                                </div>
+                                <div>
+                                  {farm.riskLevel === 'high'
+                                    ? t.severityHigh
+                                    : farm.riskLevel === 'watch'
+                                      ? t.severityWatch
+                                      : t.legendHealthy}
+                                </div>
+                              </div>
+                            </Popup>
+                          </CircleMarker>
+                        ))
+                      : snapshot.farms.map((f) => (
                       <CircleMarker
                         key={f.farm.id}
                         center={[f.farm.lat, f.farm.lng]}
@@ -1003,6 +1018,7 @@ export const OfficerConsoleScreen: React.FC = () => {
                 type="button"
                 onClick={() => void runEval(false)}
                 disabled={runningEval}
+                aria-busy={runningEval}
                 className="min-h-[50px] px-6 rounded-full btn-listen-pill font-bold text-[15px] flex items-center gap-2.5 disabled:opacity-70"
               >
                 <Activity className={`w-5 h-5 ${runningEval ? 'animate-spin' : ''}`} />
@@ -1011,6 +1027,16 @@ export const OfficerConsoleScreen: React.FC = () => {
               <span className="text-[13px] font-semibold text-ink-muted">{t.datasetNote}</span>
             </div>
 
+            {runningEval && (
+              <p role="status" aria-live="polite" className="text-sm font-semibold text-teal-deep">
+                {t.runningEvaluation}
+              </p>
+            )}
+            {evalError && (
+              <p role="alert" className="rounded-xl bg-risk-bg p-3 text-sm font-semibold text-risk-text">
+                {t.evaluationFailed}: {evalError}
+              </p>
+            )}
             {evalMetrics && <EvalResults metrics={evalMetrics} t={t} />}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1095,11 +1121,22 @@ export const OfficerConsoleScreen: React.FC = () => {
                   type="button"
                   onClick={() => void runEval(true)}
                   disabled={runningGap}
+                  aria-busy={runningGap}
                   className="min-h-[50px] px-6 rounded-full btn-listen-pill font-bold text-[15px] flex items-center gap-2.5 disabled:opacity-70"
                 >
                   <Activity className={`w-5 h-5 ${runningGap ? 'animate-spin' : ''}`} />
                   {runningGap ? t.runningGapTest : t.runGapTest}
                 </button>
+                {runningGap && (
+                  <p role="status" aria-live="polite" className="text-sm font-semibold text-teal-deep">
+                    {t.runningGapTest}
+                  </p>
+                )}
+                {gapError && (
+                  <p role="alert" className="rounded-xl bg-risk-bg p-3 text-sm font-semibold text-risk-text">
+                    {t.evaluationFailed}: {gapError}
+                  </p>
+                )}
               </div>
 
               {gapMetrics && (

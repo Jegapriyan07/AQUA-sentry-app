@@ -13,7 +13,7 @@ Farmer reporting PWA, ESP32 water-quality node, spatio-temporal outbreak detecti
 | R5 — Languages + accessibility | English, Telugu and Hindi translations, language switch, Web Speech API voice, responsive farmer PWA and replayable onboarding. |
 | NFR — Performance + tests + setup | Analytics service token, automated frontend/Python/Functions tests, 500-event performance check, Docker Compose quickstart and this setup guide. |
 
-The local PWA defaults to seeded simulation so the screens and R2 flow work without credentials or personal data. Firebase-backed report submission and investigator actions are enabled by configuring the Firebase emulator or a Firebase project.
+The PWA defaults to seeded simulation so the screens and R2 flow work without personal data. In simulation mode the role chooser uses demo-only credentials and does not provide real authentication; use Firebase Auth and role custom claims for protected data and production access.
 
 ## One-command local start
 
@@ -59,7 +59,15 @@ Open the PWA at <http://localhost:5173> and analytics health at <http://localhos
 
    Seeded users: `farmer@aquasentry.demo` (`farmer`), `officer@aquasentry.demo` (`officer`) and `admin@aquasentry.demo` (`admin`). Passwords are only for the local Auth emulator.
 
-5. Copy `.env.example` to `apps/farmer-pwa/.env.local`, set `VITE_DATA_MODE=firebase`, `VITE_USE_EMULATOR=true`, and run `npm install` then `npm run dev` from `apps/farmer-pwa`. The Farmer Report screen signs in with the emulator farmer credentials in that local file; `/officer` accepts officer/admin credentials in its workflow panel.
+5. Copy `.env.example` to `apps/farmer-pwa/.env.local`, set `VITE_DATA_MODE=firebase`, `VITE_USE_EMULATOR=true`, and run `npm install` then `npm run dev` from `apps/farmer-pwa`. The app opens on a role chooser; farmer, officer, and admin accounts sign in separately. The route and data access are restricted by verified Firebase custom-role claims.
+
+   The role sign-in form provides a one-click demo login in mock mode and when the Firebase Auth Emulator is enabled. These credentials are not real Gmail accounts; password for each is `demo-password`. Mock mode is only for simulated data; the emulator verifies Firebase ID tokens and role claims:
+
+   | Role | Email |
+   | --- | --- |
+   | Farmer | `farmer@aquasentry.demo` |
+   | Fisheries officer | `officer@aquasentry.demo` |
+   | Admin | `admin@aquasentry.demo` |
 
 6. To stream continuously changing demo water readings, open another terminal at `firebase`, set the Firestore emulator host, and run `node simulate-readings.mjs`:
 
